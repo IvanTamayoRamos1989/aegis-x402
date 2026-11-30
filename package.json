@@ -1,6 +1,6 @@
 {
   "name": "aegis-x402",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Zero-signup, wallet-native A2A & MCP Security + Commerce Clearinghouse powered by HTTP 402 (EIP-3009 USDC on Base).",
   "repository": {
     "type": "git",
