@@ -149,6 +149,28 @@ CREATE TABLE audit_receipts (
   created_at           TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Stateful A2A v1.0 Tasks (multi-turn context tracking, status, history & artifacts)
+CREATE TABLE a2a_tasks (
+  task_id              UUID PRIMARY KEY,
+  context_id           UUID NOT NULL,
+  payer_wallet         TEXT REFERENCES wallets(wallet_address),
+  skill_id             TEXT NOT NULL,
+  state                TEXT NOT NULL CHECK (state IN (
+                         'TASK_STATE_SUBMITTED',
+                         'TASK_STATE_WORKING',
+                         'TASK_STATE_INPUT_REQUIRED',
+                         'TASK_STATE_COMPLETED',
+                         'TASK_STATE_FAILED',
+                         'TASK_STATE_CANCELED'
+                       )),
+  history              JSONB NOT NULL DEFAULT '[]'::jsonb,
+  artifacts            JSONB NOT NULL DEFAULT '[]'::jsonb,
+  metadata             JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at           TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE INDEX idx_commerce_listings_status ON commerce_listings (status, mode);
 CREATE INDEX idx_commerce_orders_wallets ON commerce_orders (buyer_wallet, seller_wallet, status);
 CREATE INDEX idx_audit_receipts_payer ON audit_receipts (payer_wallet, created_at DESC);
+CREATE INDEX idx_a2a_tasks_context ON a2a_tasks (context_id, created_at DESC);

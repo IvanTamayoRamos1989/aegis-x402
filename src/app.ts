@@ -7,6 +7,7 @@ import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest }
 import type { Pool } from "pg";
 import { getAddress, type Hex } from "viem";
 import { z } from "zod";
+import { cancelA2ATask, createOrUpdateA2ATask, getA2ATask, listA2ATasks } from "./a2a/tasks.js";
 import {
   createEscrowOrder,
   createListing,
@@ -26,7 +27,13 @@ import { AegisHttpError } from "./errors.js";
 import { DoubleEntryLedger } from "./ledger/double-entry.js";
 import { buildX402Challenge, extractX402PaymentFromRequest, verifyAndSettleX402 } from "./payments/x402.js";
 import { enforceWalletRateLimit } from "./security/guards.js";
-import { runAttestReceipt, runSanitizePayload, runScanCodeSarif, runVerifyAgentCard } from "./skills/engine.js";
+import {
+  runAttestReceipt,
+  runDelegateVerifiedTask,
+  runSanitizePayload,
+  runScanCodeSarif,
+  runVerifyAgentCard,
+} from "./skills/engine.js";
 
 export interface AegisAppContext {
   app: FastifyInstance;
@@ -73,6 +80,8 @@ async function runSkillById(params: {
         payload: params.body.payload ?? params.body,
         outcome: typeof params.body.outcome === "string" ? params.body.outcome : undefined,
       }) as unknown as Record<string, unknown>;
+    case "delegate_verified_task":
+      return (await runDelegateVerifiedTask(params.body)) as unknown as Record<string, unknown>;
     default:
       throw new AegisHttpError(400, `UNKNOWN_SKILL_${params.skillId}`);
   }
@@ -417,12 +426,16 @@ POST /v1/commerce/orders --&gt; x402 Escrow Hold --&gt; 97% Seller Payout / 3% P
       protocolVersion: "1.0.1",
       name: "Aegis-x402 Trust & Commerce Clearinghouse",
       description:
-        "Zero-signup, HTTP 402 payable security firewall, AgentCard verifier, SARIF scanner, and Base USDC escrow clearinghouse for autonomous A2A & MCP agents.",
+        "Zero-signup, HTTP 402 payable security firewall, AgentCard verifier, SARIF scanner, cross-agent A2A relay, and Base USDC escrow clearinghouse.",
       url: publicBaseUrl,
       version: "1.0.0",
+      provider: {
+        organization: "MWS Middleware Solutions",
+        url: publicBaseUrl,
+      },
       documentationUrl: `${publicBaseUrl}/llms.txt`,
       capabilities: {
-        streaming: false,
+        streaming: true,
         pushNotifications: false,
         stateTransitionHistory: true,
         extensions: [
@@ -470,6 +483,8 @@ No account registration, API keys, or B2B onboarding required. External AI agent
 - POST /v1/x402/verify-card ($0.002): Verify ES256/Ed25519 JWS + RFC 8785 JCS signatures on external AgentCards.
 - POST /v1/x402/scan-sarif ($0.25): Static SARIF 2.1.0 security scanner for MCP servers, TS/JS/Python agents, iOS AppIntents, Android AppFunctions.
 - POST /v1/x402/attest-receipt ($0.003): Issue Ed25519 cryptographic attestation over an agent action hash.
+- POST /v1/x402/delegate-task ($0.005): Verify remote AgentCard, sanitize outbound/inbound messages, and relay A2A v1.0 tasks cleanly across opaque agents.
+- A2A v1.0 Task Endpoints: POST /v1/message:send, POST /v1/message:stream (SSE), GET /v1/tasks, GET /v1/tasks/:taskId, POST /v1/tasks/:taskId:cancel.
 
 ## Wallet-Native A2A Commerce Clearinghouse (3% Platform Fee)
 - GET /v1/commerce/directory: Discover active BUY / RENT / PAY_PER_CALL agent services.
@@ -516,8 +531,13 @@ No account registration, API keys, or B2B onboarding required. External AI agent
       "/v1/x402/verify-card": { post: { summary: "Verify external AgentCard JWS + JCS ($0.002 USDC)" } },
       "/v1/x402/scan-sarif": { post: { summary: "Static SARIF 2.1.0 code scan ($0.25 USDC)" } },
       "/v1/x402/attest-receipt": { post: { summary: "Ed25519 action attestation ($0.003 USDC)" } },
+      "/v1/x402/delegate-task": { post: { summary: "Verified opaque A2A cross-agent relay ($0.005 USDC)" } },
       "/mcp": { post: { summary: "Streamable HTTP MCP JSON-RPC 2.0 endpoint" } },
       "/v1/message:send": { post: { summary: "A2A v1.0.1 SendMessage endpoint" } },
+      "/v1/message:stream": { post: { summary: "A2A v1.0.1 SendStreamingMessage (SSE) endpoint" } },
+      "/v1/tasks": { get: { summary: "List stateful A2A tasks" } },
+      "/v1/tasks/{taskId}": { get: { summary: "Fetch stateful A2A task status and artifacts" } },
+      "/v1/tasks/{taskId}:cancel": { post: { summary: "Cancel a non-terminal A2A task" } },
       "/v1/commerce/directory": { get: { summary: "List active BUY/RENT/PAY_PER_CALL listings" } },
       "/v1/commerce/listings": { post: { summary: "Publish an agent service listing" } },
       "/v1/commerce/orders": { post: { summary: "Fund an escrow order via HTTP 402 USDC" } },
@@ -585,8 +605,12 @@ No account registration, API keys, or B2B onboarding required. External AI agent
 
   // --- A2A v1.0.1 Bindings (Fastify v4 escapes literal ':' with '::') ---
 
-  async function handleA2ASend(req: FastifyRequest, reply: FastifyReply, payload: Record<string, unknown>) {
+  async function processA2AMessage(req: FastifyRequest, reply: FastifyReply, payload: Record<string, unknown>, resourceUrl: string) {
     const message = (payload.message ?? {}) as {
+      messageId?: string;
+      contextId?: string;
+      taskId?: string;
+      role?: string;
       parts?: Array<{ data?: Record<string, unknown>; text?: string }>;
       metadata?: Record<string, unknown>;
     };
@@ -597,8 +621,18 @@ No account registration, API keys, or B2B onboarding required. External AI agent
       throw new AegisHttpError(400, "UNKNOWN_A2A_SKILL", `Unknown skill '${requestedSkill}'`);
     }
 
+    const contextId = message.contextId ?? crypto.randomUUID();
+    const taskId = message.taskId ?? crypto.randomUUID();
+    const inboundHistoryEntry = {
+      role: message.role ?? "ROLE_USER",
+      messageId: message.messageId ?? crypto.randomUUID(),
+      contextId,
+      parts: message.parts ?? [{ text: textPart ?? "" }],
+    };
+
     const inputBody: Record<string, unknown> = {
       ...dataPart,
+      contextId,
       ...(dataPart.payload === undefined && textPart !== undefined ? { payload: textPart } : {}),
     };
 
@@ -610,49 +644,129 @@ No account registration, API keys, or B2B onboarding required. External AI agent
       reply,
       skillId: requestedSkill,
       body: inputBody,
-      resourceUrl: `${publicBaseUrl}/v1/message:send`,
+      resourceUrl,
       freeTierDailyCalls,
     });
 
+    reply.header("A2A-Version", "1.0");
+
     if (!outcome.paid) {
-      return {
-        statusCode: 402 as const,
-        payload: {
-          task: {
-            id: crypto.randomUUID(),
-            status: { state: "TASK_STATE_INPUT_REQUIRED", message: outcome.challenge.body.error },
-            metadata: outcome.challenge.a2aMetadata,
-          },
-        },
-      };
+      const task = await createOrUpdateA2ATask(db, {
+        taskId,
+        contextId,
+        skillId: requestedSkill,
+        state: "TASK_STATE_INPUT_REQUIRED",
+        statusMessage: outcome.challenge.body.error,
+        history: [inboundHistoryEntry],
+        metadata: outcome.challenge.a2aMetadata,
+      });
+      return { statusCode: 402 as const, task, requestedSkill };
     }
 
-    return {
-      statusCode: 200 as const,
-      payload: {
-        task: {
-          id: crypto.randomUUID(),
-          status: { state: "TASK_STATE_COMPLETED" },
-          metadata: outcome.settlement
-            ? outcome.settlement.a2aMetadata
-            : { "x402.payment.status": "free-tier", "aegis.free.remaining": outcome.freeRemaining },
-          artifacts: [
-            {
-              artifactId: outcome.auditReceipt.receiptId,
-              name: `${requestedSkill}-result.json`,
-              mimeType: "application/json",
-              parts: [{ data: { result: outcome.result, auditReceipt: outcome.auditReceipt } }],
-            },
-          ],
-        },
-      },
+    const artifact = {
+      artifactId: outcome.auditReceipt.receiptId,
+      name: `${requestedSkill}-result.json`,
+      mimeType: "application/json",
+      parts: [{ data: { result: outcome.result, auditReceipt: outcome.auditReceipt } }],
     };
+    const meta = outcome.settlement
+      ? outcome.settlement.a2aMetadata
+      : { "x402.payment.status": "free-tier", "aegis.free.remaining": outcome.freeRemaining };
+
+    const task = await createOrUpdateA2ATask(db, {
+      taskId,
+      contextId,
+      payerWallet: outcome.auditReceipt.payerWallet,
+      skillId: requestedSkill,
+      state: "TASK_STATE_COMPLETED",
+      history: [
+        inboundHistoryEntry,
+        {
+          role: "ROLE_AGENT",
+          messageId: crypto.randomUUID(),
+          contextId,
+          parts: [{ data: { skillId: requestedSkill, status: "COMPLETED" } }],
+        },
+      ],
+      artifacts: [artifact],
+      metadata: meta,
+    });
+
+    return { statusCode: 200 as const, task, artifact, requestedSkill };
   }
 
   app.post("/v1/message::send", async (req, reply) => {
     const body = (req.body ?? {}) as Record<string, unknown>;
-    const out = await handleA2ASend(req, reply, body);
-    return reply.code(out.statusCode).send(out.payload);
+    const out = await processA2AMessage(req, reply, body, `${publicBaseUrl}/v1/message:send`);
+    return reply.code(out.statusCode).send({ task: out.task });
+  });
+
+  app.post("/v1/message::stream", async (req, reply) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const out = await processA2AMessage(req, reply, body, `${publicBaseUrl}/v1/message:stream`);
+    if (out.statusCode === 402) {
+      return reply.code(402).send({ task: out.task });
+    }
+
+    const nowIso = new Date().toISOString();
+    const sseFrames = [
+      `event: status\ndata: ${JSON.stringify({
+        kind: "status-update",
+        taskId: out.task.id,
+        contextId: out.task.contextId,
+        status: { state: "TASK_STATE_WORKING", timestamp: nowIso },
+        final: false,
+      })}\n\n`,
+      `event: artifact\ndata: ${JSON.stringify({
+        kind: "artifact-update",
+        taskId: out.task.id,
+        contextId: out.task.contextId,
+        artifact: out.artifact,
+        append: false,
+        lastChunk: true,
+      })}\n\n`,
+      `event: status\ndata: ${JSON.stringify({
+        kind: "status-update",
+        taskId: out.task.id,
+        contextId: out.task.contextId,
+        status: out.task.status,
+        metadata: out.task.metadata,
+        final: true,
+      })}\n\n`,
+    ].join("");
+
+    return reply
+      .code(200)
+      .header("Content-Type", "text/event-stream; charset=utf-8")
+      .header("Cache-Control", "no-cache")
+      .header("A2A-Version", "1.0")
+      .send(sseFrames);
+  });
+
+  app.get("/v1/tasks", async (req, reply) => {
+    const q = (req.query ?? {}) as { contextId?: string; state?: string; limit?: string };
+    reply.header("A2A-Version", "1.0");
+    return listA2ATasks(db, {
+      contextId: q.contextId,
+      state: q.state,
+      limit: q.limit ? Number(q.limit) : undefined,
+    });
+  });
+
+  app.get("/v1/tasks/:taskId", async (req, reply) => {
+    const { taskId } = req.params as { taskId: string };
+    reply.header("A2A-Version", "1.0");
+    return getA2ATask(db, taskId);
+  });
+
+  app.post("/v1/tasks/:taskAction", async (req, reply) => {
+    const { taskAction } = req.params as { taskAction: string };
+    if (!taskAction.endsWith(":cancel")) {
+      throw new AegisHttpError(404, "ROUTE_NOT_FOUND");
+    }
+    const taskId = taskAction.slice(0, -":cancel".length);
+    reply.header("A2A-Version", "1.0");
+    return cancelA2ATask(db, taskId);
   });
 
   app.post("/rpc", async (req, reply) => {
@@ -663,12 +777,37 @@ No account registration, API keys, or B2B onboarding required. External AI agent
       params?: Record<string, unknown>;
     };
     const id = body.id ?? null;
-    if (body.method !== "SendMessage") {
-      return { jsonrpc: "2.0", id, error: { code: -32601, message: `Method not found: ${body.method}` } };
-    }
+    reply.header("A2A-Version", "1.0");
 
-    const out = await handleA2ASend(req, reply, body.params ?? {});
-    return reply.code(out.statusCode).send({ jsonrpc: "2.0", id, result: out.payload });
+    switch (body.method) {
+      case "SendMessage":
+      case "message/send": {
+        const out = await processA2AMessage(req, reply, body.params ?? {}, `${publicBaseUrl}/rpc`);
+        return reply.code(out.statusCode).send({ jsonrpc: "2.0", id, result: { task: out.task } });
+      }
+      case "GetTask":
+      case "tasks/get": {
+        const taskId = String(body.params?.id ?? body.params?.taskId ?? "");
+        const task = await getA2ATask(db, taskId);
+        return { jsonrpc: "2.0", id, result: task };
+      }
+      case "ListTasks":
+      case "tasks/list": {
+        const res = await listA2ATasks(db, {
+          contextId: typeof body.params?.contextId === "string" ? body.params.contextId : undefined,
+          state: typeof body.params?.state === "string" ? body.params.state : undefined,
+        });
+        return { jsonrpc: "2.0", id, result: res };
+      }
+      case "CancelTask":
+      case "tasks/cancel": {
+        const taskId = String(body.params?.id ?? body.params?.taskId ?? "");
+        const task = await cancelA2ATask(db, taskId);
+        return { jsonrpc: "2.0", id, result: task };
+      }
+      default:
+        return { jsonrpc: "2.0", id, error: { code: -32601, message: `Method not found: ${body.method}` } };
+    }
   });
 
   // --- Streamable HTTP MCP Endpoint (/mcp) ---

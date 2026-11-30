@@ -318,3 +318,122 @@ export function runAttestReceipt(params: {
     ed25519Signature: keyring.signReceiptEd25519(attestation),
   };
 }
+
+export async function runDelegateVerifiedTask(input: Record<string, unknown>) {
+  const peerAgentCard = input.peerAgentCard as Record<string, unknown> | undefined;
+  const peerAgentCardUrl = typeof input.peerAgentCardUrl === "string" ? input.peerAgentCardUrl : undefined;
+  const peerJwks = input.peerJwks as { keys?: Array<crypto.JsonWebKey & { kid?: string }> } | undefined;
+  const requireSignedCard = input.requireSignedCard !== false;
+  const contextId = typeof input.contextId === "string" ? input.contextId : crypto.randomUUID();
+  const messagePayload = (input.message ?? input.payload ?? {}) as Record<string, unknown>;
+
+  let resolvedCard = peerAgentCard;
+  if (!resolvedCard && peerAgentCardUrl) {
+    const safeCardUrl = await assertSafeExternalUrl(peerAgentCardUrl, true);
+    const resp = await fetch(safeCardUrl.toString(), { redirect: "error", signal: AbortSignal.timeout(5_000) });
+    if (!resp.ok) {
+      throw new AegisHttpError(502, "PEER_AGENT_CARD_FETCH_FAILED", `Status ${resp.status}`);
+    }
+    resolvedCard = (await resp.json()) as Record<string, unknown>;
+  }
+
+  const cardCheck = await runVerifyAgentCard({
+    agentCard: resolvedCard,
+    agentCardUrl: resolvedCard ? undefined : peerAgentCardUrl,
+    jwks: peerJwks,
+  });
+
+  if (requireSignedCard && cardCheck.verdict !== "TRUSTED") {
+    return {
+      decision: "DENY",
+      reason: "UNTRUSTED_PEER_AGENT_CARD",
+      contextId,
+      peerCardVerdict: cardCheck,
+    };
+  }
+
+  const outboundSafety = await runSanitizePayload({
+    payload: messagePayload,
+    mode: "BLOCK",
+    blockPromptInjection: true,
+    checkShellAndPath: true,
+  });
+
+  if (outboundSafety.decision !== "ALLOW") {
+    return {
+      decision: "DENY",
+      reason: "OUTBOUND_PAYLOAD_BLOCKED",
+      contextId,
+      peerCardVerdict: cardCheck,
+      outboundSafety,
+    };
+  }
+
+  const card = resolvedCard ?? {};
+  const interfaces = card.supportedInterfaces as Array<{ protocolBinding?: string; url?: string }> | undefined;
+  const httpInterface = interfaces?.find((i) => i.protocolBinding === "HTTP+JSON" && typeof i.url === "string")?.url;
+  let sendUrl = httpInterface
+    ? `${httpInterface.replace(/\/$/, "")}/message:send`
+    : typeof card.url === "string"
+    ? `${card.url.replace(/\/$/, "")}/v1/message:send`
+    : undefined;
+
+  if (!sendUrl) {
+    throw new AegisHttpError(400, "PEER_CARD_MISSING_HTTP_INTERFACE");
+  }
+
+  const safeSendUrl = await assertSafeExternalUrl(sendUrl, true);
+  sendUrl = safeSendUrl.toString();
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "A2A-Version": "1.0",
+  };
+  if (typeof input.peerPaymentSignature === "string") {
+    headers["PAYMENT-SIGNATURE"] = input.peerPaymentSignature;
+  }
+  if (typeof input.peerWalletHeader === "string") {
+    headers["X-Aegis-Wallet"] = input.peerWalletHeader;
+  }
+
+  const outboundMessage = messagePayload.parts
+    ? {
+        role: "ROLE_USER",
+        messageId: crypto.randomUUID(),
+        contextId,
+        ...messagePayload,
+      }
+    : {
+        role: "ROLE_USER",
+        messageId: crypto.randomUUID(),
+        contextId,
+        parts: [{ data: messagePayload }],
+      };
+
+  const peerResp = await fetch(sendUrl, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ message: outboundMessage }),
+    redirect: "error",
+    signal: AbortSignal.timeout(10_000),
+  });
+
+  const peerJson = (await peerResp.json().catch(() => ({}))) as Record<string, unknown>;
+  const inboundSafety = await runSanitizePayload({
+    payload: peerJson,
+    mode: "REDACT",
+    blockPromptInjection: true,
+    checkShellAndPath: false,
+  });
+
+  return {
+    decision: inboundSafety.decision === "DENY" ? "DENY" : "ALLOW",
+    contextId,
+    peerCardVerdict: cardCheck,
+    outboundSafety,
+    peerEndpoint: sendUrl,
+    peerStatus: peerResp.status,
+    peerResponse: inboundSafety.decision === "DENY" ? null : inboundSafety.sanitizedPayload,
+    inboundSafety,
+  };
+}

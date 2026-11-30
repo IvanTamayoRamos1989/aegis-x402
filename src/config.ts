@@ -93,4 +93,13 @@ export const SKILL_CATALOG: Record<string, SkillSpec> = {
     priceUsdLabel: "$0.003",
     endpointPath: "/v1/x402/attest-receipt",
   },
+  delegate_verified_task: {
+    id: "delegate_verified_task",
+    name: "Verified Opaque A2A Cross-Agent Task Relay",
+    description:
+      "Discovers & verifies an external peer's ES256/Ed25519 AgentCard, sanitizes outbound/inbound payloads, and collaborates directly over A2A v1.0 HTTP+JSON without tool-wrapping.",
+    priceMicrosUsdc: 5_000, // $0.005
+    priceUsdLabel: "$0.005",
+    endpointPath: "/v1/x402/delegate-task",
+  },
 };

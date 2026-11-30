@@ -89,7 +89,8 @@ describe("Zero-Signup x402 Security Firewall, A2A & MCP", () => {
     const jwks = jwksRes.json();
     const check = verifyAgentCardJws(card, jwks.keys[0]);
     expect(check.valid).toBe(true);
-    expect(card.skills).toHaveLength(4);
+    expect(card.skills).toHaveLength(5);
+    expect(card.capabilities.streaming).toBe(true);
   });
 
   it("enforces zero-signup HTTP 402 -> EIP-3009 USDC -> instant sanitize & replay protection", async () => {
