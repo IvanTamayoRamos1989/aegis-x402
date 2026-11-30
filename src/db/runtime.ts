@@ -223,9 +223,48 @@ async function applySqlMigrationsToPglite(pg: PGlite): Promise<void> {
   }
 }
 
+async function applySqlMigrationsToPostgresPool(pool: Pool): Promise<void> {
+  const client = await pool.connect();
+  try {
+    const existing = await client.query<{ exists: boolean }>(
+      `SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'wallets') AS exists`
+    );
+    const hasTasks = await client.query<{ exists: boolean }>(
+      `SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'a2a_tasks') AS exists`
+    );
+    if (existing.rows[0]?.exists && hasTasks.rows[0]?.exists) {
+      return;
+    }
+
+    const sqlDir = path.join(resolveProjectRoot(), "sql");
+    const fullPath = path.join(sqlDir, "001_aegis_x402.sql");
+    if (!fs.existsSync(fullPath)) {
+      throw new Error(`MISSING_SCHEMA_FILE_${fullPath}`);
+    }
+    const rawSql = fs.readFileSync(fullPath, "utf8");
+    const stmts = splitSqlStatementsOutsideDollarQuotes(rawSql);
+
+    await client.query("BEGIN");
+    for (const stmt of stmts) {
+      if (existing.rows[0]?.exists && !/a2a_tasks/i.test(stmt)) {
+        continue;
+      }
+      await client.query(stmt);
+    }
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 export async function createDatabasePool(databaseUrl: string): Promise<Pool> {
   if (!databaseUrl.startsWith("pglite://")) {
-    return new Pool({ connectionString: databaseUrl });
+    const pool = new Pool({ connectionString: databaseUrl });
+    await applySqlMigrationsToPostgresPool(pool);
+    return pool;
   }
 
   const target = databaseUrl.slice("pglite://".length);

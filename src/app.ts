@@ -336,28 +336,42 @@ export async function buildAegisApp(opts?: {
     const entries = (leaderboardData.entries ?? []) as Array<{
       name: string;
       repo: string;
+      repoUrl?: string;
       category: string;
+      stars?: number;
+      sourceMode?: string;
       score: number;
       grade: string;
       errorCount: number;
       warningCount: number;
       rulesTriggered: string[];
     }>;
+    const totalScanned = Number(leaderboardData.totalScanned ?? entries.length);
+    const liveGithubScanned = Number(leaderboardData.liveGithubScanned ?? entries.length);
+    const averageScore = Number(leaderboardData.averageScore ?? 0);
+    const findingsTotal = entries.reduce((acc, e) => acc + e.errorCount + e.warningCount, 0);
+
     const rows = entries
       .map(
         (e) =>
-          `<tr><td><strong>${e.name}</strong><br><small>${e.repo}</small></td><td>${e.category}</td><td><span class="grade g-${e.grade[0]}">${e.grade} (${e.score}/100)</span></td><td>${e.errorCount}</td><td>${e.warningCount}</td><td><code>${e.rulesTriggered.join(", ") || "none"}</code></td></tr>`
+          `<tr data-grade="${e.grade[0]}" data-search="${(e.name + " " + e.repo + " " + e.category).toLowerCase()}"><td><strong>${e.name}</strong><br><small><a href="${e.repoUrl ?? "#"}" target="_blank" rel="noopener" style="color:#64748b">${e.repo}</a>${e.stars ? ` · ★ ${e.stars.toLocaleString()}` : ""}</small></td><td>${e.category}</td><td><span class="grade g-${e.grade[0]}">${e.grade} (${e.score}/100)</span></td><td>${e.errorCount}</td><td>${e.warningCount}</td><td><code>${e.rulesTriggered.join(", ") || "none"}</code></td></tr>`
       )
       .join("");
     return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MCP Security Leaderboard — Aegis-x402</title>
+<title>MCP Security Leaderboard (${totalScanned} Servers) — Aegis-x402</title>
 <style>
   body { margin:0; font-family:ui-sans-serif,system-ui,sans-serif; background:#090d16; color:#e2e8f0; }
-  .wrap { max-width:1040px; margin:0 auto; padding:42px 24px; }
+  .wrap { max-width:1120px; margin:0 auto; padding:42px 24px; }
   h1 { font-size:2rem; margin:0 0 8px; color:#38bdf8; }
   p { color:#94a3b8; }
-  table { width:100%; border-collapse:collapse; margin-top:24px; background:#0f172a; border:1px solid #1e293b; border-radius:10px; overflow:hidden; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin:22px 0; }
+  .kpi { background:#0f172a; border:1px solid #1e293b; border-radius:10px; padding:14px 16px; }
+  .kpi .val { font-size:1.5rem; font-weight:700; color:#f8fafc; }
+  .kpi .lbl { font-size:0.8rem; color:#94a3b8; margin-top:4px; }
+  .controls { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+  input, select { background:#0f172a; color:#e2e8f0; border:1px solid #1e293b; padding:9px 12px; border-radius:8px; font-size:0.9rem; }
+  table { width:100%; border-collapse:collapse; background:#0f172a; border:1px solid #1e293b; border-radius:10px; overflow:hidden; }
   th, td { text-align:left; padding:12px 14px; border-bottom:1px solid #1e293b; font-size:0.9rem; }
   th { background:#020617; color:#7dd3fc; font-weight:600; }
   small { color:#64748b; }
@@ -370,9 +384,38 @@ export async function buildAegisApp(opts?: {
 </style></head><body><div class="wrap">
   <h1>Public MCP Server Security Leaderboard</h1>
   <p>Automated static SARIF 2.1.0 + DLP audit powered by <code>POST /v1/x402/scan-sarif</code> ($0.25 USDC/scan). <a href="/" style="color:#38bdf8">Home</a> · <a href="/v1/leaderboard.json" style="color:#38bdf8">JSON Feed</a></p>
-  <table><thead><tr><th>MCP Server</th><th>Category</th><th>Grade</th><th>Errors</th><th>Warnings</th><th>Rules Triggered</th></tr></thead><tbody>${rows}</tbody></table>
+  <div class="kpis">
+    <div class="kpi"><div class="val">${totalScanned}</div><div class="lbl">MCP Servers Audited</div></div>
+    <div class="kpi"><div class="val">${liveGithubScanned}</div><div class="lbl">Live GitHub Sources Scanned</div></div>
+    <div class="kpi"><div class="val">${averageScore}/100</div><div class="lbl">Mean Security Score</div></div>
+    <div class="kpi"><div class="val">${findingsTotal}</div><div class="lbl">Total Security Findings</div></div>
+  </div>
+  <div class="controls">
+    <input id="q" type="search" placeholder="Search repo, name, category..." oninput="filterRows()" style="min-width:260px">
+    <select id="g" onchange="filterRows()">
+      <option value="">All Grades</option>
+      <option value="A">Grade A / A+</option>
+      <option value="B">Grade B</option>
+      <option value="C">Grade C</option>
+      <option value="D">Grade D</option>
+      <option value="F">Grade F</option>
+    </select>
+  </div>
+  <table><thead><tr><th>MCP Server</th><th>Category</th><th>Grade</th><th>Errors</th><th>Warnings</th><th>Rules Triggered</th></tr></thead><tbody id="rows">${rows}</tbody></table>
   <div class="cta"><strong>Audit your own agent or MCP server:</strong> send source files to <code>POST ${publicBaseUrl}/v1/x402/scan-sarif</code> or call <code>${publicBaseUrl}/v1/x402/sanitize</code> (100 free calls/day with <code>X-Aegis-Wallet</code> header).</div>
-</div></body></html>`;
+</div>
+<script>
+function filterRows() {
+  const q = document.getElementById('q').value.toLowerCase();
+  const g = document.getElementById('g').value;
+  document.querySelectorAll('#rows tr').forEach(tr => {
+    const matchQ = !q || tr.dataset.search.includes(q);
+    const matchG = !g || tr.dataset.grade === g;
+    tr.style.display = (matchQ && matchG) ? '' : 'none';
+  });
+}
+</script>
+</body></html>`;
   });
 
   app.get("/", async (_req, reply) => {
