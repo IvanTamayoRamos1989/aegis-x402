@@ -36,6 +36,7 @@ const EnvSchema = z.object({
   WALLET_MAX_RPM: z.coerce.number().int().positive().default(600),
   HOURLY_SPEND_CAP_MICROS_USD: z.coerce.number().int().positive().default(250_000_000),
   FREE_TIER_DAILY_CALLS: z.coerce.number().int().min(0).default(100),
+  AEGIS_ADMIN_TOKEN: z.string().optional(),
   SEED_COMMERCE_DIRECTORY: z
     .enum(["true", "false"])
     .default("true")

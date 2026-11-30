@@ -6,7 +6,17 @@
     "url": "https://github.com/IvanTamayoRamos1989/aegis-x402",
     "source": "github"
   },
-  "version": "1.0.0",
+  "version": "1.0.2",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "aegis-x402",
+      "version": "1.0.2",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ],
   "remotes": [
     {
       "type": "streamable-http",
