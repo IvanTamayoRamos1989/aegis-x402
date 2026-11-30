@@ -44,6 +44,8 @@
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",
     "@fastify/cors": "^9.0.1",
+    "@neon/config": "^1.14.8",
+    "@neon/env": "^2.1.11",
     "dotenv": "^16.4.5",
     "fastify": "^4.28.1",
     "ioredis": "^5.4.1",

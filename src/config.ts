@@ -1,5 +1,11 @@
-import "dotenv/config";
+import fs from "node:fs";
+import dotenv from "dotenv";
 import { z } from "zod";
+
+if (fs.existsSync(".env.local")) {
+  dotenv.config({ path: ".env.local" });
+}
+dotenv.config();
 
 const EnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -8,6 +14,8 @@ const EnvSchema = z.object({
   PUBLIC_BASE_URL: z.string().url().default("http://localhost:8080"),
 
   DATABASE_URL: z.string().default("pglite://memory"),
+  DATABASE_URL_UNPOOLED: z.string().optional(),
+  NEON_BRANCH: z.string().optional(),
   REDIS_URL: z.string().default("memory"),
 
   X402_SETTLEMENT_MODE: z.enum(["sandbox", "facilitator", "direct_rpc"]).default("sandbox"),

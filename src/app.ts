@@ -282,7 +282,10 @@ export async function buildAegisApp(opts?: {
   freeTierDailyCalls?: number;
 }): Promise<AegisAppContext> {
   await keyring.init();
-  const db = await createDatabasePool(opts?.databaseUrl ?? config.DATABASE_URL);
+  const effectiveDbUrl = opts?.databaseUrl ?? config.DATABASE_URL;
+  const db = await createDatabasePool(effectiveDbUrl, {
+    unpooledDatabaseUrl: opts?.databaseUrl ? undefined : config.DATABASE_URL_UNPOOLED,
+  });
   const redis = createRedisClient(opts?.redisUrl ?? config.REDIS_URL);
   const ledger = new DoubleEntryLedger(db);
   const publicBaseUrl = opts?.publicBaseUrl ?? config.PUBLIC_BASE_URL;
@@ -318,6 +321,12 @@ export async function buildAegisApp(opts?: {
     ok: true,
     service: "aegis-x402",
     version: "1.0.0",
+    databaseBackend: effectiveDbUrl.includes("neon.tech")
+      ? "neon-postgres"
+      : effectiveDbUrl.startsWith("pglite://")
+      ? "pglite"
+      : "postgres",
+    neonBranch: config.NEON_BRANCH ?? null,
     settlementMode: config.X402_SETTLEMENT_MODE,
     chainId: config.BASE_CHAIN_ID,
     usdcContract: BASE_USDC_ADDRESS,

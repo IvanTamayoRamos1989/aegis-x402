@@ -260,9 +260,37 @@ async function applySqlMigrationsToPostgresPool(pool: Pool): Promise<void> {
   }
 }
 
-export async function createDatabasePool(databaseUrl: string): Promise<Pool> {
+function createPgPool(connectionString: string, maxConnections = 10): Pool {
+  return new Pool({
+    connectionString,
+    max: maxConnections,
+    idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 10_000,
+  });
+}
+
+export async function createDatabasePool(
+  databaseUrl: string,
+  opts?: { unpooledDatabaseUrl?: string }
+): Promise<Pool> {
   if (!databaseUrl.startsWith("pglite://")) {
-    const pool = new Pool({ connectionString: databaseUrl });
+    // Follow Neon best practice: run DDL migrations over the direct (unpooled) URL when available,
+    // and serve application queries through the pooled (-pooler) URL.
+    const migrationUrl = opts?.unpooledDatabaseUrl && opts.unpooledDatabaseUrl.length > 0
+      ? opts.unpooledDatabaseUrl
+      : databaseUrl;
+
+    if (migrationUrl !== databaseUrl) {
+      const migrationPool = createPgPool(migrationUrl, 2);
+      try {
+        await applySqlMigrationsToPostgresPool(migrationPool);
+      } finally {
+        await migrationPool.end();
+      }
+      return createPgPool(databaseUrl, 10);
+    }
+
+    const pool = createPgPool(databaseUrl, 10);
     await applySqlMigrationsToPostgresPool(pool);
     return pool;
   }

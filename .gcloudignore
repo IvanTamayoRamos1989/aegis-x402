@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .env
+.env.local
 .testnet-treasury.local.json
 .git/
 tests/
