@@ -29,7 +29,7 @@
   "main": "./dist/src/sdk/aegis-x402-client.js",
   "types": "./dist/src/sdk/aegis-x402-client.d.ts",
   "bin": {
-    "aegis-x402-mcp": "./dist/src/cli/aegis-mcp-bridge.js"
+    "aegis-x402-mcp": "dist/src/cli/aegis-mcp-bridge.js"
   },
   "exports": {
     ".": {
