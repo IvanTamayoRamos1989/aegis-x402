@@ -1,0 +1,37 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "name": "io.github.IvanTamayoRamos1989/aegis-x402",
+  "description": "Zero-signup HTTP 402 security firewall (DLP, de-obfuscation, MCP tool poisoning, AgentCard ES256 JWS verifier, SARIF 2.1.0 scanner) and Base USDC escrow clearinghouse.",
+  "version": "1.0.0",
+  "repository": {
+    "url": "https://github.com/IvanTamayoRamos1989/aegis-x402",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "transport_type": "streamable-http",
+      "url": "https://aegis-x402-3xlzyppmjq-uc.a.run.app/mcp"
+    }
+  ],
+  "packages": [
+    {
+      "registry_name": "npm",
+      "name": "aegis-x402",
+      "version": "1.0.0",
+      "runtime": "node",
+      "package_arguments": [
+        {
+          "type": "positional",
+          "value": "aegis-x402-mcp"
+        }
+      ],
+      "environment_variables": [
+        {
+          "name": "AEGIS_WALLET",
+          "description": "Optional 0x EVM wallet for 100 free checks/day before HTTP 402 micro-billing.",
+          "is_required": false
+        }
+      ]
+    }
+  ]
+}
