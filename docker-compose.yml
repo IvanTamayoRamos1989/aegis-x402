@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: aegis
+      POSTGRES_PASSWORD: aegis_dev_password
+      POSTGRES_DB: aegis_x402
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./sql/001_aegis_x402.sql:/docker-entrypoint-initdb.d/001_aegis_x402.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aegis -d aegis_x402"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  aegis-x402:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+      HOST: 0.0.0.0
+      PUBLIC_BASE_URL: http://localhost:8080
+      DATABASE_URL: postgresql://aegis:aegis_dev_password@postgres:5432/aegis_x402
+      REDIS_URL: redis://redis:6379
+      X402_SETTLEMENT_MODE: facilitator
+      X402_FACILITATOR_URL: https://x402.org/facilitator
+      BASE_CHAIN_ID: 8453
+      AEGIS_BASE_TREASURY_EVM: ${AEGIS_BASE_TREASURY_EVM:-0x70997970C51812dc3A010C7d01b50e0d17dc79C8}
+      AEGIS_GATEWAY_TREASURY_EVM: ${AEGIS_GATEWAY_TREASURY_EVM:-0x70997970C51812dc3A010C7d01b50e0d17dc79C8}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started

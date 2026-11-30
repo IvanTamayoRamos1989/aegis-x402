@@ -1,0 +1,117 @@
+{
+  "generatedAt": "2026-11-30T09:51:52.947Z",
+  "scanner": "aegis-x402 SARIF 2.1.0 + DLP Engine",
+  "totalScanned": 8,
+  "entries": [
+    {
+      "name": "everything-mcp",
+      "repo": "modelcontextprotocol/servers",
+      "category": "Reference",
+      "sourceMode": "baseline-sample",
+      "scannedFile": "src/everything/everything.ts",
+      "score": 100,
+      "grade": "A+",
+      "errorCount": 0,
+      "warningCount": 0,
+      "secretFindings": 0,
+      "rulesTriggered": []
+    },
+    {
+      "name": "fetch-mcp",
+      "repo": "modelcontextprotocol/servers",
+      "category": "Web Fetch",
+      "sourceMode": "github-live",
+      "scannedFile": "mcp_server_fetch/server.py",
+      "score": 100,
+      "grade": "A+",
+      "errorCount": 0,
+      "warningCount": 0,
+      "secretFindings": 0,
+      "rulesTriggered": []
+    },
+    {
+      "name": "filesystem-mcp",
+      "repo": "modelcontextprotocol/servers",
+      "category": "Filesystem",
+      "sourceMode": "github-live",
+      "scannedFile": "filesystem/index.ts",
+      "score": 100,
+      "grade": "A+",
+      "errorCount": 0,
+      "warningCount": 0,
+      "secretFindings": 0,
+      "rulesTriggered": []
+    },
+    {
+      "name": "git-mcp",
+      "repo": "modelcontextprotocol/servers",
+      "category": "Developer Tools",
+      "sourceMode": "github-live",
+      "scannedFile": "mcp_server_git/server.py",
+      "score": 100,
+      "grade": "A+",
+      "errorCount": 0,
+      "warningCount": 0,
+      "secretFindings": 0,
+      "rulesTriggered": []
+    },
+    {
+      "name": "memory-mcp",
+      "repo": "modelcontextprotocol/servers",
+      "category": "Knowledge Graph",
+      "sourceMode": "github-live",
+      "scannedFile": "memory/index.ts",
+      "score": 100,
+      "grade": "A+",
+      "errorCount": 0,
+      "warningCount": 0,
+      "secretFindings": 0,
+      "rulesTriggered": []
+    },
+    {
+      "name": "sequential-thinking-mcp",
+      "repo": "modelcontextprotocol/servers",
+      "category": "Reasoning",
+      "sourceMode": "github-live",
+      "scannedFile": "sequentialthinking/index.ts",
+      "score": 100,
+      "grade": "A+",
+      "errorCount": 0,
+      "warningCount": 0,
+      "secretFindings": 0,
+      "rulesTriggered": []
+    },
+    {
+      "name": "untrusted-shell-plugin-sample",
+      "repo": "community/mcp-shell-demo (adversarial baseline)",
+      "category": "Shell / Execution",
+      "sourceMode": "baseline-sample",
+      "scannedFile": "shell-runner.ts",
+      "score": 65,
+      "grade": "C",
+      "errorCount": 1,
+      "warningCount": 1,
+      "secretFindings": 0,
+      "rulesTriggered": [
+        "AGSEC-MCP-SSRF",
+        "AGSEC-MCP-CMD"
+      ]
+    },
+    {
+      "name": "untrusted-ssrf-webhook-sample",
+      "repo": "community/mcp-webhook-demo (adversarial baseline)",
+      "category": "Webhook / HTTP",
+      "sourceMode": "baseline-sample",
+      "scannedFile": "webhook.py",
+      "score": 35,
+      "grade": "F",
+      "errorCount": 1,
+      "warningCount": 1,
+      "secretFindings": 1,
+      "rulesTriggered": [
+        "AGSEC-MCP-SECRET",
+        "AGSEC-MCP-SSRF"
+      ]
+    }
+  ]
+}

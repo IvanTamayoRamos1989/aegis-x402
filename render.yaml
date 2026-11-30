@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: aegis-x402
+    runtime: docker
+    plan: starter
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 8080
+      - key: X402_SETTLEMENT_MODE
+        value: facilitator
+      - key: X402_FACILITATOR_URL
+        value: https://x402.org/facilitator
+      - key: BASE_CHAIN_ID
+        value: 8453
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: AEGIS_BASE_TREASURY_EVM
+        sync: false
+      - key: AEGIS_GATEWAY_TREASURY_EVM
+        sync: false

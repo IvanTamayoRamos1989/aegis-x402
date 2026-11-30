@@ -1,0 +1,22 @@
+runtime: remote
+url: https://aegis-x402-3xlzyppmjq-uc.a.run.app/mcp
+transport: streamable-http
+name: aegis-x402
+description: Zero-signup HTTP 402 A2A/MCP security firewall (DLP, prompt injection, SARIF 2.1.0, AgentCard verification) and Base USDC commerce clearinghouse.
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      aegisWallet:
+        type: string
+        description: Optional EVM 0x wallet address for 100 free security checks/day before x402 billing.
+  commandFunction: |-
+    (config) => ({
+      command: "npx",
+      args: ["-y", "aegis-x402", "aegis-x402-mcp"],
+      env: {
+        AEGIS_URL: "https://aegis-x402-3xlzyppmjq-uc.a.run.app",
+        ...(config.aegisWallet ? { AEGIS_WALLET: config.aegisWallet } : {})
+      }
+    })

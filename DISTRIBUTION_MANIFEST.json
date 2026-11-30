@@ -1,0 +1,80 @@
+{
+  "service": "aegis-x402",
+  "organizationName": "MWS Middleware Solutions",
+  "gcpProjectId": "mws-middleware-solutions",
+  "gcpRegion": "us-central1",
+  "liveUrls": {
+    "primary": "https://aegis-x402-3xlzyppmjq-uc.a.run.app",
+    "canonical": "https://aegis-x402-214221139735.us-central1.run.app"
+  },
+  "network": {
+    "environment": "testnet",
+    "chainName": "Base Sepolia",
+    "chainId": 84532,
+    "caip2": "eip155:84532",
+    "usdcContract": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "settlementMode": "facilitator",
+    "facilitatorUrl": "https://x402.org/facilitator",
+    "treasuryWallet": "0x719FAF3D44d6585EB47923BC96dA4A48039dDd38",
+    "platformFeeBps": 300
+  },
+  "discoveryEndpoints": {
+    "home": "https://aegis-x402-3xlzyppmjq-uc.a.run.app/",
+    "metrics": "https://aegis-x402-3xlzyppmjq-uc.a.run.app/metrics",
+    "agentCardUrl": "https://aegis-x402-3xlzyppmjq-uc.a.run.app/.well-known/agent-card.json",
+    "jwksUrl": "https://aegis-x402-3xlzyppmjq-uc.a.run.app/.well-known/jwks.json",
+    "llmsTxtUrl": "https://aegis-x402-3xlzyppmjq-uc.a.run.app/llms.txt",
+    "llmsFullTxtUrl": "https://aegis-x402-3xlzyppmjq-uc.a.run.app/llms-full.txt",
+    "openApiUrl": "https://aegis-x402-3xlzyppmjq-uc.a.run.app/openapi.json",
+    "mcpEndpoint": "https://aegis-x402-3xlzyppmjq-uc.a.run.app/mcp",
+    "a2aSendMessage": "https://aegis-x402-3xlzyppmjq-uc.a.run.app/v1/message:send",
+    "commerceDirectory": "https://aegis-x402-3xlzyppmjq-uc.a.run.app/v1/commerce/directory"
+  },
+  "x402PaidEndpoints": {
+    "sanitize_payload": {
+      "url": "https://aegis-x402-3xlzyppmjq-uc.a.run.app/v1/x402/sanitize",
+      "priceUsdc": "0.002",
+      "priceMicrosUsdc": 2000
+    },
+    "verify_agent_card": {
+      "url": "https://aegis-x402-3xlzyppmjq-uc.a.run.app/v1/x402/verify-card",
+      "priceUsdc": "0.002",
+      "priceMicrosUsdc": 2000
+    },
+    "scan_code_sarif": {
+      "url": "https://aegis-x402-3xlzyppmjq-uc.a.run.app/v1/x402/scan-sarif",
+      "priceUsdc": "0.25",
+      "priceMicrosUsdc": 250000
+    },
+    "attest_receipt": {
+      "url": "https://aegis-x402-3xlzyppmjq-uc.a.run.app/v1/x402/attest-receipt",
+      "priceUsdc": "0.003",
+      "priceMicrosUsdc": 3000
+    }
+  },
+  "directoryRegistration": {
+    "x402Bazaar": {
+      "discoveryUrl": "https://aegis-x402-3xlzyppmjq-uc.a.run.app/v1/x402/sanitize",
+      "facilitator": "https://x402.org/facilitator",
+      "note": "x402 v2 compatible endpoints emit PAYMENT-REQUIRED (base64 JSON) automatically on HTTP 402."
+    },
+    "a2aDirectories": {
+      "agentCardUrl": "https://aegis-x402-3xlzyppmjq-uc.a.run.app/.well-known/agent-card.json",
+      "jwksUrl": "https://aegis-x402-3xlzyppmjq-uc.a.run.app/.well-known/jwks.json",
+      "signatureAlgorithm": "ES256 JWS + RFC 8785 JCS"
+    },
+    "mcpRegistryAndSmithery": {
+      "transport": "streamable-http",
+      "endpoint": "https://aegis-x402-3xlzyppmjq-uc.a.run.app/mcp",
+      "protocolVersion": "2025-03-26",
+      "tools": [
+        "sanitize_payload",
+        "verify_agent_card",
+        "scan_code_sarif",
+        "discover_a2a_offers",
+        "verify_rental_lease"
+      ]
+    }
+  },
+  "mainnetUpgradeCommand": "gcloud run services update aegis-x402 --project=mws-middleware-solutions --region=us-central1 --update-env-vars=\"BASE_CHAIN_ID=8453,BASE_RPC_URL=https://mainnet.base.org,AEGIS_BASE_TREASURY_EVM=YOUR_SAFE_MULTISIG_0x,AEGIS_GATEWAY_TREASURY_EVM=YOUR_SAFE_MULTISIG_0x\""
+}

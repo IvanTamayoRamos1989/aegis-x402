@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aegis-x402"
+version = "1.0.0"
+description = "Python client for Aegis-x402 (HTTP 402 A2A/MCP Security Firewall & Commerce Clearinghouse)"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["."]
