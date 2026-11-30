@@ -6,3 +6,6 @@ dist/
 .pglite/
 *.log
 .neon
+python/dist/
+python/build/
+python/*.egg-info/
