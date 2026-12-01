@@ -22,6 +22,8 @@ describe("Agent Landing Page & Business Activity Monitor", () => {
     const res = await ctx.app.inject({ method: "GET", url: "/" });
     expect(res.statusCode).toBe(200);
     expect(res.headers["content-type"]).toContain("text/html");
+    expect(res.body).toContain("ESW-P000001 · Seguridad para agentes");
+    expect(res.body).toContain("Ecosystem Services World");
     expect(res.body).toContain("aegis-x402-mcp");
     expect(res.body).toContain("pip install aegis-x402");
     expect(res.body).toContain("/dashboard");
@@ -32,8 +34,24 @@ describe("Agent Landing Page & Business Activity Monitor", () => {
     const res = await ctx.app.inject({ method: "GET", url: "/dashboard" });
     expect(res.statusCode).toBe(200);
     expect(res.headers["content-type"]).toContain("text/html");
-    expect(res.body).toContain("Aegis-x402 Business Monitor");
+    expect(res.body).toContain("ESW-P000001 · Seguridad para agentes");
+    expect(res.body).toContain("Ecosystem Services World");
+    expect(res.body).toContain("Business Monitor");
     expect(res.body).toContain("/v1/admin/overview");
+  });
+
+  it("exposes ESW-P000001 product identity in /health and signed AgentCard", async () => {
+    const [healthRes, cardRes] = await Promise.all([
+      ctx.app.inject({ method: "GET", url: "/health" }),
+      ctx.app.inject({ method: "GET", url: "/.well-known/agent-card.json" }),
+    ]);
+    expect(healthRes.statusCode).toBe(200);
+    expect(healthRes.json().productCode).toBe("ESW-P000001");
+    expect(healthRes.json().organization).toBe("Ecosystem Services World");
+
+    expect(cardRes.statusCode).toBe(200);
+    expect(cardRes.json().name).toBe("ESW-P000001 · Seguridad para agentes");
+    expect(cardRes.json().provider.organization).toBe("Ecosystem Services World");
   });
 
   it("returns balanced double-entry metrics and live increments on GET /v1/admin/overview", async () => {
@@ -41,6 +59,8 @@ describe("Agent Landing Page & Business Activity Monitor", () => {
     expect(before.statusCode).toBe(200);
     const beforeJson = before.json();
     expect(beforeJson.ok).toBe(true);
+    expect(beforeJson.system.productCode).toBe("ESW-P000001");
+    expect(beforeJson.system.organization).toBe("Ecosystem Services World");
     expect(beforeJson.ledger.balanced).toBe(true);
     expect(beforeJson.commerce.activeListings).toBeGreaterThanOrEqual(4);
     const initialReceipts = Number(beforeJson.activity.totalAuditReceipts);

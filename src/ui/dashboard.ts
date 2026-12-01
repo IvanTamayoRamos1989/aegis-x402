@@ -1,3 +1,5 @@
+import { ESW_CATALOG_VERSION, ESW_ORGANIZATION, ESW_PRODUCT_PUBLIC_NAME } from "../config.js";
+
 /**
  * Renders the zero-dependency dark-mode Business Activity & Operations Monitor served at GET /dashboard.
  */
@@ -13,7 +15,7 @@ export function renderBusinessDashboardHtml(params: {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Business Activity Monitor — Aegis-x402</title>
+  <title>Business Activity Monitor — ${ESW_PRODUCT_PUBLIC_NAME} (${ESW_ORGANIZATION})</title>
   <style>
     :root {
       --bg: #070b14;
@@ -87,9 +89,10 @@ export function renderBusinessDashboardHtml(params: {
     <div class="topbar-inner">
       <div class="brand">
         <span class="brand-dot" id="liveDot"></span>
-        <span>Aegis-x402 Business Monitor</span>
+        <span>${ESW_PRODUCT_PUBLIC_NAME} · Business Monitor</span>
       </div>
       <div class="status-pills">
+        <span class="pill" id="sysOrg">${ESW_ORGANIZATION} · v${ESW_CATALOG_VERSION}</span>
         <span class="pill" id="sysDb">DB: loading...</span>
         <span class="pill" id="sysChain">Chain: Base</span>
         <span class="pill" id="sysMode">Mode: ...</span>
@@ -321,6 +324,7 @@ export function renderBusinessDashboardHtml(params: {
         const d = await res.json();
 
         // System pills
+        document.getElementById('sysOrg').textContent = (d.system.organization || '${ESW_ORGANIZATION}') + ' · ' + (d.system.productCode || 'ESW-P000001') + ' v' + (d.system.version || '${ESW_CATALOG_VERSION}');
         document.getElementById('sysDb').textContent = 'DB: ' + d.system.databaseBackend + (d.system.neonBranch ? ' (' + d.system.neonBranch + ')' : '');
         document.getElementById('sysChain').textContent = 'Base ' + (d.system.chainId === 8453 ? 'Mainnet (8453)' : 'Sepolia (' + d.system.chainId + ')');
         document.getElementById('sysMode').textContent = 'x402: ' + d.system.settlementMode;

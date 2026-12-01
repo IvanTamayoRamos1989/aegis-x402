@@ -20,7 +20,16 @@ import {
   type CommerceMode,
 } from "./commerce/engine.js";
 import { seedDefaultCommerceListings } from "./commerce/seed.js";
-import { BASE_USDC_ADDRESS, SKILL_CATALOG, X402_EXT_URI, config } from "./config.js";
+import {
+  BASE_USDC_ADDRESS,
+  ESW_CATALOG_VERSION,
+  ESW_ORGANIZATION,
+  ESW_PRODUCT_CODE,
+  ESW_PRODUCT_PUBLIC_NAME,
+  SKILL_CATALOG,
+  X402_EXT_URI,
+  config,
+} from "./config.js";
 import { keyring } from "./crypto/jcs-jws.js";
 import { createDatabasePool, createRedisClient, type RedisLike } from "./db/runtime.js";
 import { AegisHttpError } from "./errors.js";
@@ -324,7 +333,10 @@ export async function buildAegisApp(opts?: {
   const healthPayload = () => ({
     ok: true,
     service: "aegis-x402",
-    version: "1.0.2",
+    productCode: ESW_PRODUCT_CODE,
+    productName: ESW_PRODUCT_PUBLIC_NAME,
+    organization: ESW_ORGANIZATION,
+    version: ESW_CATALOG_VERSION,
     databaseBackend: effectiveDbUrl.includes("neon.tech")
       ? "neon-postgres"
       : effectiveDbUrl.startsWith("pglite://")
@@ -372,7 +384,7 @@ export async function buildAegisApp(opts?: {
       .join("");
     return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MCP Security Leaderboard (${totalScanned} Servers) — Aegis-x402</title>
+<title>MCP Security Leaderboard (${totalScanned} Servers) — ${ESW_PRODUCT_PUBLIC_NAME}</title>
 <style>
   body { margin:0; font-family:ui-sans-serif,system-ui,sans-serif; background:#090d16; color:#e2e8f0; }
   .wrap { max-width:1120px; margin:0 auto; padding:42px 24px; }
@@ -396,7 +408,7 @@ export async function buildAegisApp(opts?: {
   code { color:#a5f3fc; }
 </style></head><body><div class="wrap">
   <h1>Public MCP Server Security Leaderboard</h1>
-  <p>Automated static SARIF 2.1.0 + DLP audit powered by <code>POST /v1/x402/scan-sarif</code> ($0.25 USDC/scan). <a href="/" style="color:#38bdf8">Home</a> · <a href="/v1/leaderboard.json" style="color:#38bdf8">JSON Feed</a></p>
+  <p><strong>${ESW_PRODUCT_PUBLIC_NAME}</strong> · ${ESW_ORGANIZATION} (v${ESW_CATALOG_VERSION}). Automated static SARIF 2.1.0 + DLP audit powered by <code>POST /v1/x402/scan-sarif</code> ($0.25 USDC/scan). <a href="/" style="color:#38bdf8">Home</a> · <a href="/dashboard" style="color:#38bdf8">Business Monitor</a> · <a href="/v1/leaderboard.json" style="color:#38bdf8">JSON Feed</a></p>
   <div class="kpis">
     <div class="kpi"><div class="val">${totalScanned}</div><div class="lbl">MCP Servers Audited</div></div>
     <div class="kpi"><div class="val">${liveGithubScanned}</div><div class="lbl">Live GitHub Sources Scanned</div></div>
@@ -451,13 +463,13 @@ function filterRows() {
   app.get("/.well-known/agent-card.json", async () => {
     const unsignedCard = {
       protocolVersion: "1.0.1",
-      name: "Aegis-x402 Trust & Commerce Clearinghouse",
+      name: ESW_PRODUCT_PUBLIC_NAME,
       description:
-        "Zero-signup, HTTP 402 payable security firewall, AgentCard verifier, SARIF scanner, cross-agent A2A relay, and Base USDC escrow clearinghouse.",
+        `${ESW_ORGANIZATION} (${ESW_PRODUCT_CODE}) — Zero-signup, HTTP 402 payable security firewall, AgentCard verifier, SARIF scanner, cross-agent A2A relay, and Base USDC escrow clearinghouse.`,
       url: publicBaseUrl,
-      version: "1.0.0",
+      version: ESW_CATALOG_VERSION,
       provider: {
-        organization: "MWS Middleware Solutions",
+        organization: ESW_ORGANIZATION,
         url: publicBaseUrl,
       },
       documentationUrl: `${publicBaseUrl}/llms.txt`,
@@ -492,9 +504,9 @@ function filterRows() {
 
   app.get("/llms.txt", async (_req, reply) => {
     reply.type("text/plain; charset=utf-8");
-    return `# Aegis-x402
+    return `# ${ESW_PRODUCT_PUBLIC_NAME} (aegis-x402)
 
-> Zero-signup, wallet-native A2A & MCP Security Firewall and Escrow Clearinghouse on Base USDC (HTTP 402 / EIP-3009).
+> ${ESW_ORGANIZATION} — Zero-signup, wallet-native A2A & MCP Security Firewall and Escrow Clearinghouse on Base USDC (HTTP 402 / EIP-3009). Version ${ESW_CATALOG_VERSION}.
 
 No account registration, API keys, or B2B onboarding required. External AI agents identify purely by EVM wallet via x402 v2.
 
@@ -548,9 +560,9 @@ No account registration, API keys, or B2B onboarding required. External AI agent
   app.get("/openapi.json", async () => ({
     openapi: "3.1.0",
     info: {
-      title: "Aegis-x402 API",
-      version: "1.0.0",
-      description: "Zero-signup HTTP 402 A2A/MCP Security & Commerce Clearinghouse",
+      title: `${ESW_PRODUCT_PUBLIC_NAME} (aegis-x402 API)`,
+      version: ESW_CATALOG_VERSION,
+      description: `${ESW_ORGANIZATION} — Zero-signup HTTP 402 A2A/MCP Security & Commerce Clearinghouse`,
     },
     servers: [{ url: publicBaseUrl }],
     paths: {
@@ -761,6 +773,9 @@ No account registration, API keys, or B2B onboarding required. External AI agent
       generatedAt: new Date().toISOString(),
       system: {
         service: health.service,
+        productCode: health.productCode,
+        productName: health.productName,
+        organization: health.organization,
         version: health.version,
         databaseBackend: health.databaseBackend,
         neonBranch: health.neonBranch,

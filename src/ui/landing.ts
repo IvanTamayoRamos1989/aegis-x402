@@ -1,4 +1,10 @@
-import { SKILL_CATALOG } from "../config.js";
+import {
+  ESW_CATALOG_VERSION,
+  ESW_ORGANIZATION,
+  ESW_PRODUCT_CODE,
+  ESW_PRODUCT_PUBLIC_NAME,
+  SKILL_CATALOG,
+} from "../config.js";
 
 /**
  * Renders the dedicated public Agent Promotion Landing Page served at GET /.
@@ -26,8 +32,8 @@ export function renderAgentLandingHtml(params: {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Aegis-x402 — Zero-Signup HTTP 402 Security Firewall &amp; USDC Escrow for AI Agents</title>
-  <meta name="description" content="Zero-signup AI agent security firewall (DLP, prompt-injection, MCP tool poisoning, ES256 AgentCard verifier, SARIF 2.1.0) &amp; Base USDC escrow clearinghouse. ${params.freeTierDailyCalls} free checks/day, then $0.002/call via HTTP 402.">
+  <title>${ESW_PRODUCT_PUBLIC_NAME} — ${ESW_ORGANIZATION} (v${ESW_CATALOG_VERSION} · aegis-x402)</title>
+  <meta name="description" content="${ESW_PRODUCT_PUBLIC_NAME} by ${ESW_ORGANIZATION} (v${ESW_CATALOG_VERSION}). Zero-signup AI agent security firewall (DLP, prompt-injection, MCP tool poisoning, ES256 AgentCard verifier, SARIF 2.1.0) &amp; Base USDC escrow clearinghouse. ${params.freeTierDailyCalls} free checks/day, then $0.002/call via HTTP 402.">
   <style>
     :root {
       --bg: #070b14;
@@ -93,7 +99,7 @@ export function renderAgentLandingHtml(params: {
 <body>
   <header class="nav">
     <div class="nav-inner">
-      <a href="/" class="logo">Aegis-x402</a>
+      <a href="/" class="logo">${ESW_PRODUCT_CODE} · Seguridad para agentes <span style="font-weight:500;font-size:0.78rem;color:#94a3b8;-webkit-background-clip:initial;">by ${ESW_ORGANIZATION}</span></a>
       <nav class="nav-links">
         <a href="#integrate">Integrate (10s)</a>
         <a href="#playground">Live Playground</a>
@@ -109,14 +115,15 @@ export function renderAgentLandingHtml(params: {
   <main class="wrap">
     <section class="hero">
       <div class="badges">
+        <span class="badge">${ESW_PRODUCT_CODE} · v${ESW_CATALOG_VERSION} · ${ESW_ORGANIZATION}</span>
         <span class="badge">HTTP 402 · ${chainLabel} (${params.settlementMode})</span>
         <span class="badge green">${params.freeTierDailyCalls} Free Checks / Day per Wallet</span>
         <span class="badge">${params.totalScannedServers} MCP Servers Audited (${params.meanSecurityScore}/100 avg)</span>
         <span class="badge">A2A v1.0.1 + Streamable MCP</span>
       </div>
-      <h1>Zero-Signup HTTP 402 Security Firewall &amp; USDC Escrow for Autonomous Agents</h1>
+      <h1>${ESW_PRODUCT_PUBLIC_NAME} — Zero-Signup HTTP 402 Firewall &amp; USDC Escrow</h1>
       <p class="lead">
-        Protect autonomous AI agents against prompt injection, Base64/Unicode smuggling, leaked secrets, and poisoned MCP tool schemas — with <strong>no accounts, no OAuth, and no API keys</strong>. Identify by EVM wallet for ${params.freeTierDailyCalls} free inspections/day, then settle seamlessly at $0.002 USDC via EIP-3009 on Base.
+        First catalog product of <strong>${ESW_ORGANIZATION}</strong> (powered by runtime <code>aegis-x402</code> v${ESW_CATALOG_VERSION}). Protect autonomous AI agents against prompt injection, Base64/Unicode smuggling, leaked secrets, and poisoned MCP tool schemas — with <strong>no accounts, no OAuth, and no API keys</strong>. Identify by EVM wallet for ${params.freeTierDailyCalls} free inspections/day, then settle seamlessly at $0.002 USDC via EIP-3009 on Base.
       </p>
       <div class="hero-ctas">
         <a href="#playground" class="btn primary">Try Live Firewall Playground</a>

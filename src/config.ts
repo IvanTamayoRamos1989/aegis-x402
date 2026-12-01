@@ -49,6 +49,11 @@ const EnvSchema = z.object({
 
 export const config = EnvSchema.parse(process.env);
 
+export const ESW_ORGANIZATION = "Ecosystem Services World";
+export const ESW_PRODUCT_CODE = "ESW-P000001";
+export const ESW_PRODUCT_PUBLIC_NAME = "ESW-P000001 · Seguridad para agentes";
+export const ESW_CATALOG_VERSION = "1.0.2";
+
 export const BASE_USDC_ADDRESS =
   config.BASE_CHAIN_ID === 84532
     ? "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
