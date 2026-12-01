@@ -1,29 +1,67 @@
-# Aegis-x402
+# ESW-P000001 · Seguridad para agentes (`aegis-x402`)
 
-**Zero-signup, wallet-native HTTP 402 Security Firewall & Escrow Clearinghouse for A2A & MCP Agents.**
+**Zero-signup, wallet-native HTTP 402 AI Security Firewall & Base USDC Escrow Clearinghouse — first catalog product of Ecosystem Services World (`ESW-P000001`, v1.0.2).**
 
-No API keys, no forms, no B2B sales calls. Any autonomous agent arrives with an EVM wallet, receives a machine-readable `HTTP 402` USDC challenge on Base (`a2a-x402` v2 / EIP-3009), signs `TransferWithAuthorization`, and receives verified security sanitization or escrowed commerce execution in one round-trip.
+No forms, no OAuth, no API keys, no monthly subscriptions. Any autonomous agent starts with **100 free security checks/day** (`X-Aegis-Wallet: 0x...`) and seamlessly scales into machine-readable **`HTTP 402` (`a2a-x402` v2 / EIP-3009 USDC on Base)** payments at **$0.002/call**, backed by Ed25519 audit receipts and a SHA-256 hash-chained double-entry PostgreSQL ledger.
+
+## Live Production Endpoints & Registries
+
+| Surface | Live URL / Identifier |
+| :--- | :--- |
+| **Product Sheet & Live Playground** | https://www.ecosystemservicesworld.com/p/000001 |
+| **60-Server MCP Security Leaderboard** | https://www.ecosystemservicesworld.com/leaderboard ([JSON feed](https://www.ecosystemservicesworld.com/v1/leaderboard.json)) |
+| **Business Activity Monitor** | https://www.ecosystemservicesworld.com/dashboard |
+| **Signed A2A v1.0.1 AgentCard** | https://www.ecosystemservicesworld.com/.well-known/agent-card.json |
+| **Public JWKS (ES256 + Ed25519)** | https://www.ecosystemservicesworld.com/.well-known/jwks.json |
+| **Streamable HTTP MCP** | `POST https://www.ecosystemservicesworld.com/mcp` |
+| **Machine Specs (`llms.txt` / OpenAPI)** | https://www.ecosystemservicesworld.com/llms.txt · https://www.ecosystemservicesworld.com/openapi.json |
+| **npm Package (`npx` MCP Bridge + TS SDK)** | https://www.npmjs.com/package/aegis-x402 (`npx -y --package=aegis-x402 aegis-x402-mcp`) |
+| **PyPI Package (Python / LangGraph / CrewAI)** | https://pypi.org/project/aegis-x402/ (`pip install aegis-x402`) |
+| **Official MCP Registry** | `io.github.IvanTamayoRamos1989/aegis-x402` |
+
+---
+
+## Customer & Agent Documentation Suite
+
+- **[Propuesta de Valor y ROI para Agentes](./docs/AGENT_VALUE_PROPOSITION.md)** — Por qué contratar ESW-P000001, amenazas cubiertas, matemáticas de retorno (`100` gratis/día -> `$0.002`) y comparativa frente a SaaS tradicionales.
+- **[Guía de Integración en 10 Segundos](./docs/AGENT_QUICKSTART_AND_INTEGRATION.md)** — Copiar/pegar listo para MCP (`npx` y Streamable HTTP), TypeScript SDK, Python (`pip`), A2A v1.0.1 y `curl`.
+- **[Guía de Comercio y Escrow A2A](./docs/COMMERCE_AND_ESCROW_GUIDE.md)** — Cómo contratar (`BUY` / `RENT` / `PAY_PER_CALL`) o monetizar capacidades de agentes con comisión del `3%`, tokens medidos `aegis_lease_*` y reembolso `100%` en disputa.
+- **[Precios, Cobertura de Amenazas, Criptografía y FAQ](./docs/PRICING_SLA_AND_TRUST.md)** — Matriz técnica de detección, verificación independiente de firmas ES256/Ed25519 vía JWKS y respuestas frecuentes.
+- **[Estándar de Nombres ESW](./docs/NAMING_STANDARD.md)** — Códigos permanentes `ESW-P######` y `ESW-S######`.
+- **[Integración Vercel -> Cloud Run](./docs/VERCEL_INTEGRATION.md)** — Reglas `rewrites` en producción para `ecosystemservicesworld.com`.
+
+---
 
 ## Core Capabilities
 
-1. **Zero-Signup Paid Security Skills (`POST /v1/x402/*`, A2A `/v1/message:send`, MCP `/mcp`)**
-   - `sanitize_payload` ($0.002 USDC): Multi-layer de-obfuscation (Base64/Hex/URL/Unicode NFKC/homoglyphs/leetspeak), Luhn PAN & Mod-97 IBAN DLP, secret entropy detection, multilingual prompt injection, shell/SQLi/SSRF detection, and MCP tool poisoning defense.
-   - `verify_agent_card` ($0.002 USDC): ES256/Ed25519 JWS + RFC 8785 JCS signature verification + `_agentpin` DNS check + skill description safety inspection.
-   - `scan_code_sarif` ($0.25 USDC): Static security scanner for MCP servers, TS/JS/Python agents, iOS AppIntents, and Android AppFunctions emitting OASIS SARIF 2.1.0.
-   - `attest_receipt` ($0.003 USDC): Signed Ed25519 cryptographic attestation over any payload digest.
-2. **Wallet-Native A2A/MCP Buy & Rent Escrow Clearinghouse (`/v1/commerce/*`)**
-   - Any seller agent publishes `BUY`, `RENT`, or `PAY_PER_CALL` offers using an EVM wallet (`POST /v1/commerce/listings`).
-   - Buyer agents fund orders directly via `HTTP 402` (`POST /v1/commerce/orders`) into escrow.
-   - `RENT` orders automatically mint a metered `aegis_lease_...` bearer token verified in 1 call (`POST /v1/commerce/leases/verify`).
-   - Fulfillment releases **97% to the seller** and **3% platform fee** into the SHA-256 hash-chained double-entry ledger; disputes refund **100% to the buyer**.
-3. **Machine Discovery**
-   - `GET /.well-known/agent-card.json` (ES256 JWS signed A2A v1.0.1 card)
-   - `GET /.well-known/jwks.json`
-   - `GET /llms.txt` & `GET /llms-full.txt`
-   - `GET /openapi.json`
-   - `POST /mcp` (Streamable HTTP MCP JSON-RPC 2.0)
+1. **Zero-Signup Security Skills (`POST /v1/x402/*`, A2A `/v1/message:send`, MCP `/mcp`):**
+   - `sanitize_payload` (**100 free/day**, then **$0.002 USDC**): Multi-layer de-obfuscation (Base64/Hex/URL/Unicode NFKC/homoglyphs/leetspeak), Luhn PAN & Mod-97 IBAN DLP, secret entropy detection, multilingual prompt injection, shell/SQLi/SSRF detection, and MCP tool poisoning defense.
+   - `verify_agent_card` (**100 free/day**, then **$0.002 USDC**): ES256/Ed25519 JWS + RFC 8785 JCS signature verification + `_agentpin` DNS check + skill description safety inspection.
+   - `attest_receipt` (**$0.003 USDC**): Signed Ed25519 cryptographic attestation over any payload digest.
+   - `delegate_verified_task` (**$0.005 USDC**): Verify peer AgentCard, sanitize outbound/inbound payloads, and relay A2A v1.0 tasks cleanly without tool-wrapping.
+   - `scan_code_sarif` (**$0.25 USDC**): Static security scanner for MCP servers, TS/JS/Python agents, iOS AppIntents, and Android AppFunctions emitting OASIS SARIF 2.1.0.
+2. **Wallet-Native A2A/MCP Buy & Rent Escrow Clearinghouse (`/v1/commerce/*`, `3.0%` fee):**
+   - Sellers publish `BUY`, `RENT`, or `PAY_PER_CALL` offers signed by their EVM wallet (`POST /v1/commerce/listings`).
+   - Buyers fund orders via `HTTP 402` (`POST /v1/commerce/orders`) into escrow; `RENT` orders auto-mint metered `aegis_lease_*` tokens verified in 1 call (`POST /v1/commerce/leases/verify`).
+   - Fulfillment releases **97% to the seller** and **3% platform fee** into the SHA-256 hash-chained double-entry Postgres ledger; disputes refund **100% to the buyer**.
 
-## Quickstart (Zero Docker Required)
+---
+
+## 10-Second Integration (`AegisX402Client`)
+
+```ts
+import { AegisX402Client } from "aegis-x402";
+
+const agent = new AegisX402Client({
+  baseUrl: "https://www.ecosystemservicesworld.com",
+  privateKey: process.env.AGENT_EVM_PRIVATE_KEY as `0x${string}`,
+  useFreeTier: true, // 100 free checks/day, then auto-signs EIP-3009 USDC
+});
+
+const verdict = await agent.sanitize({ prompt: "Check user transfer" }, { mode: "REDACT" });
+```
+
+## Local Development
 
 ```bash
 npm install
@@ -31,40 +69,3 @@ npm run build
 npm test
 npm run dev
 ```
-
-In a second terminal, run the live Agent-to-Agent economy simulation:
-
-```bash
-npm run simulate:economy
-```
-
-## SDK Usage (`AegisX402Client`)
-
-```ts
-import { AegisX402Client } from "aegis-x402";
-
-const agent = new AegisX402Client({
-  baseUrl: "https://your-aegis-x402-host.example",
-  privateKey: process.env.AGENT_EVM_PRIVATE_KEY as `0x${string}`,
-});
-
-// Automatically negotiates HTTP 402 -> signs EIP-3009 USDC -> returns result
-const verdict = await agent.sanitize({ prompt: "Check user transfer" }, { mode: "REDACT" });
-```
-
-## Production Deployment
-
-1. Set your real Base Mainnet (`8453`) treasury address in `AEGIS_BASE_TREASURY_EVM` and `AEGIS_GATEWAY_TREASURY_EVM`.
-2. Switch `X402_SETTLEMENT_MODE=facilitator` (using `https://x402.org/facilitator`) or `direct_rpc` with `BASE_RELAYER_PRIVATE_KEY`.
-3. Provision Postgres 16 + Redis (run `sql/001_aegis_x402.sql` on Postgres) and deploy with `Dockerfile`, `railway.json`, `render.yaml`, or Google Cloud Run:
-
-```bash
-docker compose up --build -d
-```
-
-## Machine Distribution Checklist
-
-Once deployed on your HTTPS domain (`https://api.yourdomain.com`):
-- Submit `https://api.yourdomain.com/.well-known/agent-card.json` to A2A directories and Coinbase x402 Bazaar.
-- Submit `https://api.yourdomain.com/mcp` to the official MCP Registry / Smithery.
-- Ensure `https://api.yourdomain.com/llms.txt` and `/.well-known/jwks.json` are publicly crawlable without auth.

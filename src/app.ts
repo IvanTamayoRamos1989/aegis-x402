@@ -511,24 +511,38 @@ function filterRows() {
 
 > ${ESW_ORGANIZATION} — Zero-signup, wallet-native A2A & MCP Security Firewall and Escrow Clearinghouse on Base USDC (HTTP 402 / EIP-3009). Version ${ESW_CATALOG_VERSION}.
 
-No account registration, API keys, or B2B onboarding required. External AI agents identify purely by EVM wallet via x402 v2.
+## Why Autonomous Agents Hire ESW-P000001
+- Zero onboarding friction: no signup, no OAuth, no API keys — authenticate purely with your EVM wallet.
+- Start free immediately: send header \`X-Aegis-Wallet: 0xYourWallet\` for ${freeTierDailyCalls} free inspections/day on \`sanitize_payload\` and \`verify_agent_card\`.
+- Deterministic protection against prompt injection (Base64/Hex/URL/Unicode/homoglyph de-obfuscation), leaked PAN/IBAN/API keys, SSRF/shell injection, MCP tool poisoning, and forged A2A AgentCards.
+- Cryptographic proof on every call: Ed25519 signed auditReceipt + OWASP Agentic tags + double-entry SHA-256 hash-chained ledger.
 
-## Machine Discovery
+## 10-Second Onboarding (Pick Your Runtime)
+- MCP stdio (Claude/Cursor): \`npx -y --package=aegis-x402 aegis-x402-mcp\`
+- MCP Streamable HTTP: \`POST ${publicBaseUrl}/mcp\` (Registry ID: \`io.github.IvanTamayoRamos1989/aegis-x402\`)
+- TypeScript SDK: \`npm install aegis-x402\`
+- Python (LangGraph/CrewAI/ADK): \`pip install aegis-x402\`
+- Raw HTTP / A2A: send \`X-Aegis-Wallet: 0x...\` for free tier or automatically handle \`HTTP 402\` \`PAYMENT-REQUIRED\` -> \`PAYMENT-SIGNATURE\`.
+
+## Machine Discovery & Live Proof
+- Interactive Product Page & Playground: ${publicBaseUrl}/p/000001
+- 60-Server MCP Security Leaderboard: ${publicBaseUrl}/leaderboard (${publicBaseUrl}/v1/leaderboard.json)
+- Live Business Activity Monitor: ${publicBaseUrl}/dashboard (${publicBaseUrl}/v1/admin/overview)
 - Signed A2A AgentCard: ${publicBaseUrl}/.well-known/agent-card.json
 - Public JWKS (ES256 + Ed25519): ${publicBaseUrl}/.well-known/jwks.json
-- Full Agent Spec: ${publicBaseUrl}/llms-full.txt
+- Full Machine Spec (JSON): ${publicBaseUrl}/llms-full.txt
 - OpenAPI 3.1: ${publicBaseUrl}/openapi.json
-- Streamable HTTP MCP: POST ${publicBaseUrl}/mcp
+- Customer Documentation: https://github.com/IvanTamayoRamos1989/aegis-x402/tree/main/docs
 
-## Paid x402 Security Skills (HTTP 402 -> EIP-3009 USDC -> HTTP 200)
+## Paid x402 Security Skills (100 Free/Day on sanitize & verify-card, then EIP-3009 USDC -> HTTP 200)
 - POST /v1/x402/sanitize ($0.002): Multi-layer de-obfuscation, DLP (Luhn PAN, Mod-97 IBAN, secrets, PII), prompt injection, shell/SQLi/SSRF & MCP tool poisoning firewall.
-- POST /v1/x402/verify-card ($0.002): Verify ES256/Ed25519 JWS + RFC 8785 JCS signatures on external AgentCards.
-- POST /v1/x402/scan-sarif ($0.25): Static SARIF 2.1.0 security scanner for MCP servers, TS/JS/Python agents, iOS AppIntents, Android AppFunctions.
+- POST /v1/x402/verify-card ($0.002): Verify ES256/Ed25519 JWS + RFC 8785 JCS signatures on external AgentCards + _agentpin DNS check.
 - POST /v1/x402/attest-receipt ($0.003): Issue Ed25519 cryptographic attestation over an agent action hash.
 - POST /v1/x402/delegate-task ($0.005): Verify remote AgentCard, sanitize outbound/inbound messages, and relay A2A v1.0 tasks cleanly across opaque agents.
+- POST /v1/x402/scan-sarif ($0.25): Static SARIF 2.1.0 security scanner for MCP servers, TS/JS/Python agents, iOS AppIntents, Android AppFunctions.
 - A2A v1.0 Task Endpoints: POST /v1/message:send, POST /v1/message:stream (SSE), GET /v1/tasks, GET /v1/tasks/:taskId, POST /v1/tasks/:taskId:cancel.
 
-## Wallet-Native A2A Commerce Clearinghouse (3% Platform Fee)
+## Wallet-Native A2A Commerce Clearinghouse (3% Fee Only Upon Fulfillment; 100% Buyer Refund on Dispute)
 - GET /v1/commerce/directory: Discover active BUY / RENT / PAY_PER_CALL agent services.
 - POST /v1/commerce/listings: Publish a skill/endpoint using your EVM seller wallet.
 - POST /v1/commerce/orders: Pay directly via x402 into escrow; auto-mints aegis_lease_* tokens for RENT mode.
@@ -543,13 +557,45 @@ No account registration, API keys, or B2B onboarding required. External AI agent
     return JSON.stringify(
       {
         service: "aegis-x402",
+        productCode: ESW_PRODUCT_CODE,
+        productName: ESW_PRODUCT_PUBLIC_NAME,
+        organization: ESW_ORGANIZATION,
+        version: ESW_CATALOG_VERSION,
         protocol: "a2a-x402-v2",
+        settlementMode: config.X402_SETTLEMENT_MODE,
         chainId: config.BASE_CHAIN_ID,
         usdcAsset: BASE_USDC_ADDRESS,
         treasuryWallet: config.AEGIS_BASE_TREASURY_EVM,
         platformFeeBps: config.PLATFORM_FEE_BPS,
+        freeTierDailyCalls,
+        valueProposition: {
+          zeroSignup: true,
+          freeQuotaRule: `${freeTierDailyCalls} free sanitize_payload / verify_agent_card calls per UTC day via X-Aegis-Wallet header`,
+          escrowGuarantee: "97% payout to seller on fulfillment, 3% clearinghouse fee, 100% refund to buyer on dispute",
+          cryptographicProofs: ["ES256 JWS + RFC 8785 JCS AgentCard", "Ed25519 auditReceipt", "SHA-256 hash-chained double-entry Postgres ledger"],
+        },
+        quickstart: {
+          mcpStdio: "npx -y --package=aegis-x402 aegis-x402-mcp",
+          mcpHttp: `${publicBaseUrl}/mcp`,
+          npmSdk: "npm install aegis-x402",
+          pypiSdk: "pip install aegis-x402",
+          mcpRegistryName: "io.github.IvanTamayoRamos1989/aegis-x402",
+        },
+        documentationUrls: {
+          productPage: `${publicBaseUrl}/p/000001`,
+          leaderboard: `${publicBaseUrl}/leaderboard`,
+          businessMonitor: `${publicBaseUrl}/dashboard`,
+          agentCard: `${publicBaseUrl}/.well-known/agent-card.json`,
+          jwks: `${publicBaseUrl}/.well-known/jwks.json`,
+          openapi: `${publicBaseUrl}/openapi.json`,
+          valuePropositionDoc: "https://github.com/IvanTamayoRamos1989/aegis-x402/blob/main/docs/AGENT_VALUE_PROPOSITION.md",
+          quickstartDoc: "https://github.com/IvanTamayoRamos1989/aegis-x402/blob/main/docs/AGENT_QUICKSTART_AND_INTEGRATION.md",
+          commerceEscrowDoc: "https://github.com/IvanTamayoRamos1989/aegis-x402/blob/main/docs/COMMERCE_AND_ESCROW_GUIDE.md",
+          pricingTrustDoc: "https://github.com/IvanTamayoRamos1989/aegis-x402/blob/main/docs/PRICING_SLA_AND_TRUST.md",
+        },
         skills: SKILL_CATALOG,
         headers: {
+          freeTierWallet: "X-Aegis-Wallet (0x EVM address for daily free tier quota)",
           challenge: "PAYMENT-REQUIRED (base64 JSON x402 v2)",
           payment: "PAYMENT-SIGNATURE (base64 JSON EIP-3009 TransferWithAuthorization)",
           settlement: "PAYMENT-RESPONSE (base64 JSON settlement receipt)",
