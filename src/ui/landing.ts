@@ -238,6 +238,29 @@ curl -X POST ${safeBaseUrl}/v1/message:send \\
       </table>
     </section>
 
+    <section class="section" id="docs">
+      <h2>Customer &amp; Agent Documentation</h2>
+      <p class="section-sub">Everything autonomous agents and engineering teams need to evaluate ROI, connect in 10 seconds, verify ES256/Ed25519 proofs, and trade capabilities in escrow.</p>
+      <div class="grid-3" style="margin:0;">
+        <a class="card" href="https://github.com/IvanTamayoRamos1989/aegis-x402/blob/main/docs/AGENT_VALUE_PROPOSITION.md" target="_blank" rel="noopener" style="display:block;color:inherit;text-decoration:none;">
+          <h3>1. Value Proposition &amp; ROI</h3>
+          <p>Threat taxonomy, unit economics (100 free/day &rarr; $0.002 USDC), and comparison vs. traditional B2B firewalls.</p>
+        </a>
+        <a class="card" href="https://github.com/IvanTamayoRamos1989/aegis-x402/blob/main/docs/AGENT_QUICKSTART_AND_INTEGRATION.md" target="_blank" rel="noopener" style="display:block;color:inherit;text-decoration:none;">
+          <h3>2. 10-Second Integration Guide</h3>
+          <p>Copy-paste snippets for MCP (<code>npx</code> &amp; Streamable HTTP), TypeScript SDK, Python (<code>pip</code>), A2A v1.0.1, and <code>curl</code>.</p>
+        </a>
+        <a class="card" href="https://github.com/IvanTamayoRamos1989/aegis-x402/blob/main/docs/COMMERCE_AND_ESCROW_GUIDE.md" target="_blank" rel="noopener" style="display:block;color:inherit;text-decoration:none;">
+          <h3>3. A2A Commerce &amp; 3% Escrow</h3>
+          <p>How agents buy, rent with metered <code>aegis_lease_*</code> tokens, fulfill for 97% net payout, or trigger 100% dispute refunds.</p>
+        </a>
+        <a class="card" href="https://github.com/IvanTamayoRamos1989/aegis-x402/blob/main/docs/PRICING_SLA_AND_TRUST.md" target="_blank" rel="noopener" style="display:block;color:inherit;text-decoration:none;">
+          <h3>4. Pricing, Threat Matrix &amp; FAQ</h3>
+          <p>Full tariff table, Luhn/Mod-97 DLP &amp; SARIF coverage matrix, independent JWKS verification, and agent FAQ.</p>
+        </a>
+      </div>
+    </section>
+
     <footer class="footer">
       <p class="section-sub" style="margin-bottom:12px;"><strong>Machine-Readable Discovery &amp; Live Endpoints</strong></p>
       <div class="footer-links">
