@@ -99,8 +99,9 @@ export function renderAgentLandingHtml(params: {
 <body>
   <header class="nav">
     <div class="nav-inner">
-      <a href="/" class="logo">${ESW_PRODUCT_CODE} · Seguridad para agentes <span style="font-weight:500;font-size:0.78rem;color:#94a3b8;-webkit-background-clip:initial;">by ${ESW_ORGANIZATION}</span></a>
+      <a href="/p/000001" class="logo">${ESW_PRODUCT_CODE} · Seguridad para agentes <span style="font-weight:500;font-size:0.78rem;color:#94a3b8;-webkit-background-clip:initial;">by ${ESW_ORGANIZATION}</span></a>
       <nav class="nav-links">
+        <a href="/">ESW Portal</a>
         <a href="#integrate">Integrate (10s)</a>
         <a href="#playground">Live Playground</a>
         <a href="#pricing">Pricing</a>
@@ -240,6 +241,8 @@ curl -X POST ${safeBaseUrl}/v1/message:send \\
     <footer class="footer">
       <p class="section-sub" style="margin-bottom:12px;"><strong>Machine-Readable Discovery &amp; Live Endpoints</strong></p>
       <div class="footer-links">
+        <a href="/">ESW Corporate Portal (/)</a>
+        <a href="/p/000001">Product Sheet (/p/000001)</a>
         <a href="/.well-known/agent-card.json">Signed A2A AgentCard</a>
         <a href="/.well-known/jwks.json">JWKS</a>
         <a href="/mcp">Streamable HTTP MCP (/mcp)</a>

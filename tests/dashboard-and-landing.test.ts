@@ -54,6 +54,33 @@ describe("Agent Landing Page & Business Activity Monitor", () => {
     expect(cardRes.json().provider.organization).toBe("Ecosystem Services World");
   });
 
+  it("serves product sheet at GET /p/000001 and returns 200 on all AgentCard-announced GET routes", async () => {
+    const productRes = await ctx.app.inject({ method: "GET", url: "/p/000001" });
+    expect(productRes.statusCode).toBe(200);
+    expect(productRes.headers["content-type"]).toContain("text/html");
+    expect(productRes.body).toContain("ESW-P000001 · Seguridad para agentes");
+
+    const paths = [
+      "/.well-known/agent-card.json",
+      "/.well-known/jwks.json",
+      "/llms.txt",
+      "/llms-full.txt",
+      "/openapi.json",
+      "/health",
+      "/metrics",
+      "/v1/commerce/directory",
+      "/v1/tasks",
+      "/v1/leaderboard.json",
+      "/dashboard",
+      "/leaderboard",
+      "/p/000001",
+    ];
+    const results = await Promise.all(paths.map((url) => ctx.app.inject({ method: "GET", url })));
+    results.forEach((res, i) => {
+      expect(res.statusCode, `GET ${paths[i]}`).toBe(200);
+    });
+  });
+
   it("returns balanced double-entry metrics and live increments on GET /v1/admin/overview", async () => {
     const before = await ctx.app.inject({ method: "GET", url: "/v1/admin/overview" });
     expect(before.statusCode).toBe(200);

@@ -100,7 +100,8 @@ export function renderBusinessDashboardHtml(params: {
         <span class="pill" id="sysLedger">Ledger: checking...</span>
       </div>
       <nav class="nav">
-        <a href="/">Agent Landing</a>
+        <a href="/">Portal ESW</a>
+        <a href="/p/000001">Ficha ESW-P000001</a>
         <a href="/leaderboard">MCP Leaderboard</a>
         <a href="/v1/admin/overview">Overview JSON</a>
         <a href="/health">Health</a>

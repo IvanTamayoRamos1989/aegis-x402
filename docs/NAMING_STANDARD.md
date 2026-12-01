@@ -20,4 +20,4 @@ Every offering published by **Ecosystem Services World** receives a permanent, i
 
 | Permanent Code | Kind | Public Name | Current Version | Technical Slug / Package | Primary Domain |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`ESW-P000001`** | Product | **ESW-P000001 · Seguridad para agentes** | `1.0.2` | `aegis-x402` (`io.github.IvanTamayoRamos1989/aegis-x402`) | `https://www.ecosystemservicesworld.com` (`ecosystemservicesworld.com`) |
+| **`ESW-P000001`** | Product | **ESW-P000001 · Seguridad para agentes** | `1.0.2` | `aegis-x402` (`io.github.IvanTamayoRamos1989/aegis-x402`) | `https://www.ecosystemservicesworld.com/p/000001` |

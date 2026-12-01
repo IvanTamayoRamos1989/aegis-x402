@@ -408,7 +408,7 @@ export async function buildAegisApp(opts?: {
   code { color:#a5f3fc; }
 </style></head><body><div class="wrap">
   <h1>Public MCP Server Security Leaderboard</h1>
-  <p><strong>${ESW_PRODUCT_PUBLIC_NAME}</strong> · ${ESW_ORGANIZATION} (v${ESW_CATALOG_VERSION}). Automated static SARIF 2.1.0 + DLP audit powered by <code>POST /v1/x402/scan-sarif</code> ($0.25 USDC/scan). <a href="/" style="color:#38bdf8">Home</a> · <a href="/dashboard" style="color:#38bdf8">Business Monitor</a> · <a href="/v1/leaderboard.json" style="color:#38bdf8">JSON Feed</a></p>
+  <p><strong>${ESW_PRODUCT_PUBLIC_NAME}</strong> · ${ESW_ORGANIZATION} (v${ESW_CATALOG_VERSION}). Automated static SARIF 2.1.0 + DLP audit powered by <code>POST /v1/x402/scan-sarif</code> ($0.25 USDC/scan). <a href="/p/000001" style="color:#38bdf8">Ficha ESW-P000001</a> · <a href="/dashboard" style="color:#38bdf8">Business Monitor</a> · <a href="/" style="color:#38bdf8">Portal ESW</a> · <a href="/v1/leaderboard.json" style="color:#38bdf8">JSON Feed</a></p>
   <div class="kpis">
     <div class="kpi"><div class="val">${totalScanned}</div><div class="lbl">MCP Servers Audited</div></div>
     <div class="kpi"><div class="val">${liveGithubScanned}</div><div class="lbl">Live GitHub Sources Scanned</div></div>
@@ -443,7 +443,7 @@ function filterRows() {
 </body></html>`;
   });
 
-  app.get("/", async (_req, reply) => {
+  const renderProductSheet = (_req: FastifyRequest, reply: FastifyReply) => {
     reply.type("text/html; charset=utf-8");
     const entries = (leaderboardData.entries ?? []) as Array<unknown>;
     const totalScannedServers = Number(leaderboardData.totalScanned ?? entries.length ?? 60);
@@ -456,7 +456,10 @@ function filterRows() {
       totalScannedServers,
       meanSecurityScore,
     });
-  });
+  };
+
+  app.get("/p/000001", renderProductSheet);
+  app.get("/", renderProductSheet);
 
   app.get("/.well-known/jwks.json", async () => keyring.getJwks());
 
