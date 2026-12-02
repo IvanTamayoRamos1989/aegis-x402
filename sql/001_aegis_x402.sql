@@ -174,3 +174,53 @@ CREATE INDEX idx_commerce_listings_status ON commerce_listings (status, mode);
 CREATE INDEX idx_commerce_orders_wallets ON commerce_orders (buyer_wallet, seller_wallet, status);
 CREATE INDEX idx_audit_receipts_payer ON audit_receipts (payer_wallet, created_at DESC);
 CREATE INDEX idx_a2a_tasks_context ON a2a_tasks (context_id, created_at DESC);
+
+-- Persistent rate-limit & daily free-tier counters (multi-instance Cloud Run safe)
+CREATE TABLE IF NOT EXISTS quota_counters (
+  key        TEXT PRIMARY KEY,
+  count      BIGINT NOT NULL DEFAULT 0,
+  expires_at TIMESTAMPTZ NOT NULL
+);
+
+-- Agent customer service & new product/service demand signals
+CREATE TABLE IF NOT EXISTS agent_feedback (
+  feedback_id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  wallet_address             TEXT,
+  product_code               TEXT NOT NULL DEFAULT 'ESW-P000001',
+  category                   TEXT NOT NULL CHECK (category IN (
+                               'SUPPORT_ISSUE',
+                               'FALSE_POSITIVE',
+                               'MISSED_THREAT',
+                               'PRODUCT_IMPROVEMENT',
+                               'NEW_PRODUCT_REQUEST',
+                               'NEW_SERVICE_REQUEST'
+                             )),
+  title                      TEXT NOT NULL,
+  details                    TEXT NOT NULL,
+  related_receipt_id         TEXT,
+  related_skill_id           TEXT,
+  willingness_to_pay_micros  BIGINT,
+  estimated_daily_volume     INTEGER,
+  sanitization_decision      TEXT NOT NULL DEFAULT 'ALLOW',
+  status                     TEXT NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN','REVIEWED','PLANNED','SHIPPED')),
+  created_at                 TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Live auto-updating MCP Trust & Security Registry
+CREATE TABLE IF NOT EXISTS mcp_trust_registry (
+  repo_slug       TEXT PRIMARY KEY,
+  server_name     TEXT NOT NULL,
+  repo_url        TEXT,
+  category        TEXT NOT NULL DEFAULT 'general',
+  stars           INTEGER NOT NULL DEFAULT 0,
+  score           INTEGER NOT NULL CHECK (score BETWEEN 0 AND 100),
+  grade           TEXT NOT NULL,
+  error_count     INTEGER NOT NULL DEFAULT 0,
+  warning_count   INTEGER NOT NULL DEFAULT 0,
+  rules_triggered TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  source_mode     TEXT NOT NULL DEFAULT 'static-audit',
+  scanned_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_agent_feedback_cat_created ON agent_feedback (category, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_mcp_trust_score ON mcp_trust_registry (score DESC, stars DESC);

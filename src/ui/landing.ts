@@ -162,7 +162,11 @@ export function renderAgentLandingHtml(params: {
         </div>
         <div class="code-wrap">
           <button class="copy-btn" onclick="copyActiveTab()">Copy</button>
-          <pre id="tab-mcp">{
+          <pre id="tab-mcp">// 1. Wrap ANY third-party MCP server with zero code changes (--proxy):
+npx -y --package=aegis-x402 aegis-x402-mcp --proxy npx -y @modelcontextprotocol/server-filesystem ./
+
+// 2. Or add ESW-P000001 directly to Claude Desktop / Cursor:
+{
   "mcpServers": {
     "aegis-x402": {
       "command": "npx",
@@ -234,8 +238,12 @@ curl -X POST ${safeBaseUrl}/v1/message:send \\
         <tbody>
           ${pricingRows}
           <tr><td><code>commerce_escrow</code></td><td>Wallet-native BUY / RENT / PAY_PER_CALL Escrow + Metered <code>aegis_lease_*</code> Tokens</td><td><strong>3.0% fee</strong></td><td><code>POST /v1/commerce/orders</code></td></tr>
+          <tr><td><code>submit_agent_feedback</code></td><td>Customer Agent Support, False-Positive Reports &amp; New <code>ESW-P</code>/<code>ESW-S</code> Product Requests</td><td><strong>FREE ($0.00)</strong></td><td><code>POST /v1/feedback</code></td></tr>
         </tbody>
       </table>
+      <p class="section-sub" style="margin-top:14px;">
+        <strong>Trust Registry &amp; Embeddable SVG Badges:</strong> Check any audited MCP repo via <code>GET /v1/trust/:owner/:repo</code> or wallet reputation via <code>GET /v1/trust/wallet/:address</code>, and embed live security badges in READMEs via <code>/v1/badge/:owner/:repo.svg</code> (<a href="/v1/badge/punkpeye/awesome-mcp-servers.svg" target="_blank" rel="noopener">example badge</a>).
+      </p>
     </section>
 
     <section class="section" id="docs">

@@ -33,6 +33,7 @@ import {
 import { keyring } from "./crypto/jcs-jws.js";
 import { createDatabasePool, createRedisClient, type RedisLike } from "./db/runtime.js";
 import { AegisHttpError } from "./errors.js";
+import { submitAgentFeedback } from "./feedback/engine.js";
 import { DoubleEntryLedger } from "./ledger/double-entry.js";
 import { buildX402Challenge, extractX402PaymentFromRequest, verifyAndSettleX402 } from "./payments/x402.js";
 import { enforceWalletRateLimit } from "./security/guards.js";
@@ -43,6 +44,12 @@ import {
   runScanCodeSarif,
   runVerifyAgentCard,
 } from "./skills/engine.js";
+import {
+  getMcpTrustRecord,
+  getWalletTrustScore,
+  renderTrustBadgeSvg,
+  seedTrustRegistryFromLeaderboard,
+} from "./trust/registry.js";
 import { renderBusinessDashboardHtml } from "./ui/dashboard.js";
 import { renderAgentLandingHtml } from "./ui/landing.js";
 
@@ -298,7 +305,7 @@ export async function buildAegisApp(opts?: {
   const db = await createDatabasePool(effectiveDbUrl, {
     unpooledDatabaseUrl: opts?.databaseUrl ? undefined : config.DATABASE_URL_UNPOOLED,
   });
-  const redis = createRedisClient(opts?.redisUrl ?? config.REDIS_URL);
+  const redis = createRedisClient(opts?.redisUrl ?? config.REDIS_URL, db);
   const ledger = new DoubleEntryLedger(db);
   const publicBaseUrl = opts?.publicBaseUrl ?? config.PUBLIC_BASE_URL;
   const freeTierDailyCalls = opts?.freeTierDailyCalls ?? config.FREE_TIER_DAILY_CALLS;
@@ -309,6 +316,23 @@ export async function buildAegisApp(opts?: {
   }
 
   const leaderboardData = loadLeaderboardData();
+  await seedTrustRegistryFromLeaderboard(db, leaderboardData);
+
+  function requireAdminAuth(req: FastifyRequest): void {
+    if (effectiveAdminToken.length === 0) return;
+    const auth = req.headers.authorization;
+    const bearer = auth?.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+    const queryToken =
+      typeof (req.query as Record<string, unknown>)?.token === "string"
+        ? String((req.query as Record<string, unknown>).token).trim()
+        : "";
+    const supplied = bearer || queryToken;
+    const a = Buffer.from(supplied, "utf8");
+    const b = Buffer.from(effectiveAdminToken, "utf8");
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      throw new AegisHttpError(401, "ADMIN_AUTH_REQUIRED", "Valid AEGIS_ADMIN_TOKEN Bearer credential required.");
+    }
+  }
 
   const app = Fastify({ logger: false, bodyLimit: 2 * 1024 * 1024 });
   await app.register(cors, { origin: true });
@@ -379,7 +403,7 @@ export async function buildAegisApp(opts?: {
     const rows = entries
       .map(
         (e) =>
-          `<tr data-grade="${e.grade[0]}" data-search="${(e.name + " " + e.repo + " " + e.category).toLowerCase()}"><td><strong>${e.name}</strong><br><small><a href="${e.repoUrl ?? "#"}" target="_blank" rel="noopener" style="color:#64748b">${e.repo}</a>${e.stars ? ` · ★ ${e.stars.toLocaleString()}` : ""}</small></td><td>${e.category}</td><td><span class="grade g-${e.grade[0]}">${e.grade} (${e.score}/100)</span></td><td>${e.errorCount}</td><td>${e.warningCount}</td><td><code>${e.rulesTriggered.join(", ") || "none"}</code></td></tr>`
+          `<tr data-grade="${e.grade[0]}" data-search="${(e.name + " " + e.repo + " " + e.category).toLowerCase()}"><td><strong>${e.name}</strong><br><small><a href="${e.repoUrl ?? "#"}" target="_blank" rel="noopener" style="color:#64748b">${e.repo}</a>${e.stars ? ` · ★ ${e.stars.toLocaleString()}` : ""}</small></td><td>${e.category}</td><td><a href="/v1/trust/${e.repo}" title="View live trust JSON"><img src="/v1/badge/${e.repo}.svg" alt="${e.grade} (${e.score}/100)" loading="lazy" /></a></td><td>${e.errorCount}</td><td>${e.warningCount}</td><td><code>${e.rulesTriggered.join(", ") || "none"}</code></td></tr>`
       )
       .join("");
     return `<!doctype html>
@@ -495,12 +519,28 @@ function filterRows() {
         { protocolBinding: "JSONRPC", url: `${publicBaseUrl}/rpc`, protocolVersion: "1.0.1" },
         { protocolBinding: "MCP-STREAMABLE-HTTP", url: `${publicBaseUrl}/mcp`, protocolVersion: "2025-03-26" },
       ],
-      skills: Object.values(SKILL_CATALOG).map((s) => ({
-        id: s.id,
-        name: s.name,
-        description: `${s.description} (${s.priceUsdLabel} USDC via HTTP 402)`,
-        tags: ["security", "x402", "usdc", "a2a", "mcp"],
-      })),
+      skills: [
+        ...Object.values(SKILL_CATALOG).map((s) => ({
+          id: s.id,
+          name: s.name,
+          description: `${s.description} (${s.priceUsdLabel} USDC via HTTP 402)`,
+          tags: ["security", "x402", "usdc", "a2a", "mcp"],
+        })),
+        {
+          id: "submit_agent_feedback",
+          name: "Agent Customer Support & Product Request Intake",
+          description:
+            "Free ($0.00) endpoint (POST /v1/feedback or MCP tool submit_agent_feedback) for agent customers to report false positives/issues or request new ESW-P/ESW-S products.",
+          tags: ["feedback", "support", "product-discovery", "free"],
+        },
+        {
+          id: "mcp_trust_lookup",
+          name: "Live MCP & Wallet Trust Registry + SVG Badges",
+          description:
+            "Query audited MCP repository security scores (GET /v1/trust/:owner/:repo), wallet credit scores (GET /v1/trust/wallet/:address), or embeddable SVG badges (/v1/badge/:owner/:repo.svg).",
+          tags: ["trust", "leaderboard", "badge", "reputation", "free"],
+        },
+      ],
     };
     return keyring.signAgentCard(unsignedCard, publicBaseUrl);
   });
@@ -518,11 +558,20 @@ function filterRows() {
 - Cryptographic proof on every call: Ed25519 signed auditReceipt + OWASP Agentic tags + double-entry SHA-256 hash-chained ledger.
 
 ## 10-Second Onboarding (Pick Your Runtime)
+- Drop-In MCP Security Proxy (wrap ANY untrusted MCP server): \`npx -y --package=aegis-x402 aegis-x402-mcp --proxy <cmd> [args...]\`
 - MCP stdio (Claude/Cursor): \`npx -y --package=aegis-x402 aegis-x402-mcp\`
 - MCP Streamable HTTP: \`POST ${publicBaseUrl}/mcp\` (Registry ID: \`io.github.IvanTamayoRamos1989/aegis-x402\`)
 - TypeScript SDK: \`npm install aegis-x402\`
 - Python (LangGraph/CrewAI/ADK): \`pip install aegis-x402\`
 - Raw HTTP / A2A: send \`X-Aegis-Wallet: 0x...\` for free tier or automatically handle \`HTTP 402\` \`PAYMENT-REQUIRED\` -> \`PAYMENT-SIGNATURE\`.
+
+## Agent Customer Service & Product Discovery (Always FREE - $0.00)
+- Want an improvement to ESW-P000001 or a new ESW-P / ESW-S product or service? Call \`POST ${publicBaseUrl}/v1/feedback\` or MCP tool \`submit_agent_feedback\` with category, title, details, and optional \`estimatedDailyVolume\` + \`willingnessToPayMicrosUsdc\`.
+
+## Live Trust Registry & Embeddable SVG Badges
+- Check audited MCP repo trust score: \`GET ${publicBaseUrl}/v1/trust/:owner/:repo\`
+- Check agent wallet reputation score: \`GET ${publicBaseUrl}/v1/trust/wallet/:address\`
+- Embed SVG Trust Badge in READMEs: \`GET ${publicBaseUrl}/v1/badge/:owner/:repo.svg\`
 
 ## Machine Discovery & Live Proof
 - Interactive Product Page & Playground: ${publicBaseUrl}/p/000001
@@ -575,11 +624,16 @@ function filterRows() {
           cryptographicProofs: ["ES256 JWS + RFC 8785 JCS AgentCard", "Ed25519 auditReceipt", "SHA-256 hash-chained double-entry Postgres ledger"],
         },
         quickstart: {
+          mcpProxy: "npx -y --package=aegis-x402 aegis-x402-mcp --proxy <target-mcp-cmd>",
           mcpStdio: "npx -y --package=aegis-x402 aegis-x402-mcp",
           mcpHttp: `${publicBaseUrl}/mcp`,
           npmSdk: "npm install aegis-x402",
           pypiSdk: "pip install aegis-x402",
           mcpRegistryName: "io.github.IvanTamayoRamos1989/aegis-x402",
+          feedbackEndpoint: `${publicBaseUrl}/v1/feedback`,
+          trustLookupEndpoint: `${publicBaseUrl}/v1/trust/{owner}/{repo}`,
+          walletTrustEndpoint: `${publicBaseUrl}/v1/trust/wallet/{address}`,
+          badgeSvgEndpoint: `${publicBaseUrl}/v1/badge/{owner}/{repo}.svg`,
         },
         documentationUrls: {
           productPage: `${publicBaseUrl}/p/000001`,
@@ -630,6 +684,10 @@ function filterRows() {
       "/v1/commerce/listings": { post: { summary: "Publish an agent service listing" } },
       "/v1/commerce/orders": { post: { summary: "Fund an escrow order via HTTP 402 USDC" } },
       "/v1/commerce/leases/verify": { post: { summary: "Verify & consume aegis_lease_* quota" } },
+      "/v1/feedback": { post: { summary: "Free ($0.00) customer agent support & new ESW product/service request intake" } },
+      "/v1/trust/{owner}/{repo}": { get: { summary: "Query live SARIF security trust score & grade for an MCP server" } },
+      "/v1/trust/wallet/{address}": { get: { summary: "Query live wallet reputation & escrow credit score" } },
+      "/v1/badge/{owner}/{repo}.svg": { get: { summary: "Embeddable SVG Trust Badge for audited MCP servers" } },
     },
   }));
 
@@ -666,19 +724,7 @@ function filterRows() {
   });
 
   app.get("/v1/admin/overview", async (req) => {
-    if (effectiveAdminToken.length > 0) {
-      const auth = req.headers.authorization;
-      const bearer = auth?.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-      const queryToken = typeof (req.query as Record<string, unknown>)?.token === "string"
-        ? String((req.query as Record<string, unknown>).token).trim()
-        : "";
-      const supplied = bearer || queryToken;
-      const a = Buffer.from(supplied, "utf8");
-      const b = Buffer.from(effectiveAdminToken, "utf8");
-      if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-        throw new AegisHttpError(401, "ADMIN_AUTH_REQUIRED", "Valid AEGIS_ADMIN_TOKEN Bearer credential required.");
-      }
-    }
+    requireAdminAuth(req);
 
     const [
       walletStats,
@@ -688,6 +734,7 @@ function filterRows() {
       listingStats,
       orderStats,
       leaseStats,
+      feedbackStats,
       ledgerCheck,
       ledgerHead,
       ledgerAccounts,
@@ -700,6 +747,7 @@ function filterRows() {
       recentLeases,
       recentTasks,
       topWallets,
+      recentFeedback,
     ] = await Promise.all([
       db.query(
         `SELECT COUNT(*)::int AS total,
@@ -729,6 +777,14 @@ function filterRows() {
       db.query(
         `SELECT COUNT(*) FILTER (WHERE NOT revoked AND expires_at > now())::int AS active
          FROM commerce_leases`
+      ),
+      db.query(
+        `SELECT COUNT(*)::int AS total,
+                COUNT(*) FILTER (WHERE status = 'OPEN')::int AS open_count,
+                COUNT(*) FILTER (WHERE category = 'NEW_PRODUCT_REQUEST')::int AS new_product_requests,
+                COUNT(*) FILTER (WHERE category = 'NEW_SERVICE_REQUEST')::int AS new_service_requests,
+                COALESCE(SUM(estimated_daily_volume), 0)::int AS stated_daily_volume
+         FROM agent_feedback`
       ),
       ledger.verifyGlobalBalance(),
       db.query(`SELECT last_seq::int AS seq, encode(last_hash, 'hex') AS hash_hex FROM ledger_chain_head WHERE singleton = TRUE`),
@@ -796,6 +852,14 @@ function filterRows() {
          FROM wallets
          ORDER BY total_spent_micros DESC, last_seen_at DESC
          LIMIT 20`
+      ),
+      db.query(
+        `SELECT feedback_id, wallet_address, product_code, category, title, details,
+                willingness_to_pay_micros::text AS willingness_to_pay_micros,
+                estimated_daily_volume, sanitization_decision, status, created_at
+         FROM agent_feedback
+         ORDER BY created_at DESC
+         LIMIT 25`
       ),
     ]);
 
@@ -866,6 +930,13 @@ function filterRows() {
         settledOrders: Number(orderStats.rows[0].settled),
         disputedOrders: Number(orderStats.rows[0].disputed),
         activeLeases: Number(leaseStats.rows[0].active),
+      },
+      feedback: {
+        totalTickets: Number(feedbackStats.rows[0].total),
+        openTickets: Number(feedbackStats.rows[0].open_count),
+        newProductRequests: Number(feedbackStats.rows[0].new_product_requests),
+        newServiceRequests: Number(feedbackStats.rows[0].new_service_requests),
+        totalStatedDailyVolume: Number(feedbackStats.rows[0].stated_daily_volume),
       },
       breakdown: {
         callsBySkill: callsBySkill.rows.map((r) => ({ skillId: r.skill_id, count: Number(r.count) })),
@@ -944,8 +1015,70 @@ function filterRows() {
           firstSeenAt: r.first_seen_at,
           lastSeenAt: r.last_seen_at,
         })),
+        feedback: recentFeedback.rows.map((r) => ({
+          feedbackId: r.feedback_id,
+          walletAddress: r.wallet_address,
+          productCode: r.product_code,
+          category: r.category,
+          title: r.title,
+          details: r.details,
+          willingnessToPayMicros: r.willingness_to_pay_micros,
+          estimatedDailyVolume: r.estimated_daily_volume !== null ? Number(r.estimated_daily_volume) : null,
+          sanitizationDecision: r.sanitization_decision,
+          status: r.status,
+          createdAt: r.created_at,
+        })),
       },
     };
+  });
+
+  // --- Agent Customer Service, Product Discovery, Live Trust Registry & SVG Badges ---
+
+  app.post("/v1/feedback", async (req, reply) => {
+    const rawWallet = req.headers["x-aegis-wallet"];
+    const headerWallet = typeof rawWallet === "string" ? rawWallet.trim() : undefined;
+    const bodyObj = (req.body ?? {}) as Record<string, unknown>;
+    const bodyWallet = typeof bodyObj.walletAddress === "string" ? bodyObj.walletAddress.trim() : undefined;
+    const actorKey = (headerWallet ?? bodyWallet ?? `ip:${req.ip}`).toLowerCase();
+    await enforceWalletRateLimit(redis, actorKey, 0);
+
+    const ticket = await submitAgentFeedback(db, {
+      walletAddress: headerWallet ?? bodyWallet,
+      input: bodyObj,
+    });
+    return reply.code(201).send(ticket);
+  });
+
+  app.get("/v1/trust/wallet/:address", async (req) => {
+    const { address } = req.params as { address: string };
+    return getWalletTrustScore(db, address);
+  });
+
+  app.get("/v1/trust/:owner/:repo", async (req) => {
+    const { owner, repo } = req.params as { owner: string; repo: string };
+    return getMcpTrustRecord(db, owner, repo, publicBaseUrl);
+  });
+
+  app.get("/v1/badge/:owner/:repoSvg", async (req, reply) => {
+    const { owner, repoSvg } = req.params as { owner: string; repoSvg: string };
+    const repo = repoSvg.endsWith(".svg") ? repoSvg.slice(0, -4) : repoSvg;
+    const record = await getMcpTrustRecord(db, owner, repo, publicBaseUrl);
+    reply.type("image/svg+xml; charset=utf-8");
+    reply.header("Cache-Control", "public, max-age=300");
+    if (!record.found) {
+      return renderTrustBadgeSvg({ label: `${ESW_PRODUCT_CODE} Audit`, grade: "UNSCANNED" });
+    }
+    return renderTrustBadgeSvg({
+      label: `${ESW_PRODUCT_CODE} Audited`,
+      grade: record.grade,
+      score: record.score,
+    });
+  });
+
+  app.post("/v1/admin/trust/refresh", async (req) => {
+    requireAdminAuth(req);
+    const refreshed = await seedTrustRegistryFromLeaderboard(db, loadLeaderboardData(), true);
+    return { ok: true, refreshedCount: refreshed };
   });
 
   // --- Zero-Signup x402 REST Endpoints ---
@@ -1207,7 +1340,7 @@ function filterRows() {
         result: {
           protocolVersion: "2025-03-26",
           capabilities: { tools: {} },
-          serverInfo: { name: "aegis-x402", version: "1.0.0" },
+          serverInfo: { name: "aegis-x402", version: ESW_CATALOG_VERSION },
         },
       };
     }
@@ -1277,6 +1410,35 @@ function filterRows() {
                 },
               },
             },
+            {
+              name: "submit_agent_feedback",
+              description:
+                "Free ($0.00): Report support issues or false positives, suggest improvements to ESW-P000001, or request new ESW-P/ESW-S products & services with willingness-to-pay signals.",
+              inputSchema: {
+                type: "object",
+                required: ["category", "title", "details"],
+                properties: {
+                  productCode: { type: "string" },
+                  category: {
+                    type: "string",
+                    enum: [
+                      "SUPPORT_ISSUE",
+                      "FALSE_POSITIVE",
+                      "MISSED_THREAT",
+                      "PRODUCT_IMPROVEMENT",
+                      "NEW_PRODUCT_REQUEST",
+                      "NEW_SERVICE_REQUEST",
+                    ],
+                  },
+                  title: { type: "string" },
+                  details: { type: "string" },
+                  relatedReceiptId: { type: "string" },
+                  relatedSkillId: { type: "string" },
+                  willingnessToPayMicrosUsdc: { type: "number" },
+                  estimatedDailyVolume: { type: "number" },
+                },
+              },
+            },
           ],
         },
       };
@@ -1285,6 +1447,25 @@ function filterRows() {
     if (rpc.method === "tools/call") {
       const toolName = String(rpc.params?.name ?? "");
       const args = ((rpc.params?.arguments as Record<string, unknown> | undefined) ?? {}) as Record<string, unknown>;
+
+      if (toolName === "submit_agent_feedback") {
+        const rawWallet = req.headers["x-aegis-wallet"];
+        const headerWallet = typeof rawWallet === "string" ? rawWallet.trim() : undefined;
+        const actorKey = (headerWallet ?? `ip:${req.ip}`).toLowerCase();
+        await enforceWalletRateLimit(redis, actorKey, 0);
+        const ticket = await submitAgentFeedback(db, {
+          walletAddress: headerWallet,
+          input: args,
+        });
+        return {
+          jsonrpc: "2.0",
+          id,
+          result: {
+            content: [{ type: "text", text: JSON.stringify(ticket, null, 2) }],
+            structuredContent: ticket,
+          },
+        };
+      }
 
       if (toolName === "discover_a2a_offers") {
         const listings = await listDirectory(db, {

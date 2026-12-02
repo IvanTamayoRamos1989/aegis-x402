@@ -3,6 +3,7 @@ dist/
 .env
 .env.local
 .testnet-treasury.local.json
+.admin-token.local
 .pglite/
 *.log
 .neon

@@ -52,7 +52,7 @@ export const config = EnvSchema.parse(process.env);
 export const ESW_ORGANIZATION = "Ecosystem Services World";
 export const ESW_PRODUCT_CODE = "ESW-P000001";
 export const ESW_PRODUCT_PUBLIC_NAME = "ESW-P000001 · Seguridad para agentes";
-export const ESW_CATALOG_VERSION = "1.0.2";
+export const ESW_CATALOG_VERSION = "1.1.0";
 
 export const BASE_USDC_ADDRESS =
   config.BASE_CHAIN_ID === 84532

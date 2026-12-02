@@ -109,8 +109,125 @@ export class InMemoryRedis implements RedisLike {
   }
 }
 
-export function createRedisClient(redisUrl: string): RedisLike {
-  if (redisUrl === "memory" || redisUrl.startsWith("memory://")) {
+export class PostgresQuotaStore implements RedisLike {
+  constructor(private readonly db: Pool) {}
+
+  async get(key: string): Promise<string | null> {
+    const { rows } = await this.db.query<{ count: string }>(
+      `SELECT count::text AS count FROM quota_counters WHERE key = $1 AND expires_at > now()`,
+      [key]
+    );
+    return rows[0]?.count ?? null;
+  }
+
+  async set(key: string, value: string, ...args: Array<string | number>): Promise<string | null> {
+    let ttlSec = 86_400;
+    let onlyIfAbsent = false;
+
+    for (let i = 0; i < args.length; i++) {
+      const token = String(args[i]).toUpperCase();
+      if (token === "EX" && i + 1 < args.length) {
+        ttlSec = Math.max(1, Number(args[i + 1]));
+        i++;
+      } else if (token === "PX" && i + 1 < args.length) {
+        ttlSec = Math.max(1, Math.ceil(Number(args[i + 1]) / 1000));
+        i++;
+      } else if (token === "NX") {
+        onlyIfAbsent = true;
+      }
+    }
+
+    const numericVal = Number.isFinite(Number(value)) ? Math.trunc(Number(value)) : 0;
+    if (onlyIfAbsent) {
+      const res = await this.db.query(
+        `INSERT INTO quota_counters (key, count, expires_at)
+         VALUES ($1, $2, now() + ($3 * interval '1 second'))
+         ON CONFLICT (key) DO UPDATE
+           SET count = CASE WHEN quota_counters.expires_at <= now() THEN EXCLUDED.count ELSE quota_counters.count END,
+               expires_at = CASE WHEN quota_counters.expires_at <= now() THEN EXCLUDED.expires_at ELSE quota_counters.expires_at END
+         RETURNING (expires_at > now()) AS ok`,
+        [key, numericVal, ttlSec]
+      );
+      return res.rowCount ? "OK" : null;
+    }
+
+    await this.db.query(
+      `INSERT INTO quota_counters (key, count, expires_at)
+       VALUES ($1, $2, now() + ($3 * interval '1 second'))
+       ON CONFLICT (key) DO UPDATE
+         SET count = EXCLUDED.count,
+             expires_at = EXCLUDED.expires_at`,
+      [key, numericVal, ttlSec]
+    );
+    return "OK";
+  }
+
+  multi(): RedisMultiLike {
+    const ops: Array<() => Promise<unknown>> = [];
+    const pendingTtl = new Map<string, number>();
+
+    const upsertDelta = async (key: string, delta: number): Promise<number> => {
+      const ttlSec = pendingTtl.get(key) ?? 86_400;
+      const { rows } = await this.db.query<{ count: string }>(
+        `INSERT INTO quota_counters (key, count, expires_at)
+         VALUES ($1, $2, now() + ($3 * interval '1 second'))
+         ON CONFLICT (key) DO UPDATE
+           SET count = CASE
+                 WHEN quota_counters.expires_at <= now() THEN EXCLUDED.count
+                 ELSE quota_counters.count + EXCLUDED.count
+               END,
+               expires_at = CASE
+                 WHEN quota_counters.expires_at <= now() THEN EXCLUDED.expires_at
+                 ELSE quota_counters.expires_at
+               END
+         RETURNING count::text AS count`,
+        [key, delta, ttlSec]
+      );
+      return Number(rows[0]?.count ?? 0);
+    };
+
+    const api: RedisMultiLike = {
+      incr: (key: string) => {
+        ops.push(() => upsertDelta(key, 1));
+        return api;
+      },
+      incrby: (key: string, increment: number) => {
+        ops.push(() => upsertDelta(key, Math.trunc(increment)));
+        return api;
+      },
+      expire: (key: string, seconds: number) => {
+        const ttlSec = Math.max(1, Math.trunc(seconds));
+        pendingTtl.set(key, ttlSec);
+        ops.push(async () => {
+          const res = await this.db.query(
+            `UPDATE quota_counters SET expires_at = now() + ($2 * interval '1 second') WHERE key = $1`,
+            [key, ttlSec]
+          );
+          return res.rowCount ?? 0;
+        });
+        return api;
+      },
+      exec: async () => {
+        const out: Array<[Error | null, unknown]> = [];
+        for (const fn of ops) {
+          out.push([null, await fn()]);
+        }
+        return out;
+      },
+    };
+    return api;
+  }
+
+  async quit(): Promise<string> {
+    return "OK";
+  }
+}
+
+export function createRedisClient(redisUrl: string, db?: Pool): RedisLike {
+  if ((redisUrl === "postgres" || redisUrl.startsWith("postgres://")) && db) {
+    return new PostgresQuotaStore(db);
+  }
+  if (redisUrl === "memory" || redisUrl.startsWith("memory://") || redisUrl === "postgres") {
     return new InMemoryRedis();
   }
   return new Redis(redisUrl) as unknown as RedisLike;
@@ -201,11 +318,24 @@ function splitSqlStatementsOutsideDollarQuotes(sql: string): string[] {
   return statements;
 }
 
+const V110_EXTENSION_TABLES = ["quota_counters", "agent_feedback", "mcp_trust_registry"];
+
+function isV110ExtensionStatement(stmt: string): boolean {
+  return /(quota_counters|agent_feedback|mcp_trust_registry)/i.test(stmt);
+}
+
 async function applySqlMigrationsToPglite(pg: PGlite): Promise<void> {
   const existing = await pg.query<{ exists: boolean }>(
     `SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'wallets') AS exists`
   );
-  if (existing.rows[0]?.exists) {
+  const v110 = await pg.query<{ cnt: number }>(
+    `SELECT COUNT(*)::int AS cnt FROM information_schema.tables
+     WHERE table_schema = 'public' AND table_name = ANY($1::text[])`,
+    [V110_EXTENSION_TABLES]
+  );
+  const hasCore = Boolean(existing.rows[0]?.exists);
+  const hasAllV110 = Number(v110.rows[0]?.cnt ?? 0) === V110_EXTENSION_TABLES.length;
+  if (hasCore && hasAllV110) {
     return;
   }
 
@@ -219,6 +349,9 @@ async function applySqlMigrationsToPglite(pg: PGlite): Promise<void> {
     .replace(/CREATE\s+EXTENSION\s+IF\s+NOT\s+EXISTS\s+pgcrypto\s*;/gi, "");
   const stmts = splitSqlStatementsOutsideDollarQuotes(rawSql);
   for (const stmt of stmts) {
+    if (hasCore && !isV110ExtensionStatement(stmt)) {
+      continue;
+    }
     await pg.exec(stmt);
   }
 }
@@ -232,7 +365,15 @@ async function applySqlMigrationsToPostgresPool(pool: Pool): Promise<void> {
     const hasTasks = await client.query<{ exists: boolean }>(
       `SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'a2a_tasks') AS exists`
     );
-    if (existing.rows[0]?.exists && hasTasks.rows[0]?.exists) {
+    const v110 = await client.query<{ cnt: number }>(
+      `SELECT COUNT(*)::int AS cnt FROM information_schema.tables
+       WHERE table_schema = 'public' AND table_name = ANY($1::text[])`,
+      [V110_EXTENSION_TABLES]
+    );
+    const hasCore = Boolean(existing.rows[0]?.exists);
+    const hasTasksTable = Boolean(hasTasks.rows[0]?.exists);
+    const hasAllV110 = Number(v110.rows[0]?.cnt ?? 0) === V110_EXTENSION_TABLES.length;
+    if (hasCore && hasTasksTable && hasAllV110) {
       return;
     }
 
@@ -246,8 +387,12 @@ async function applySqlMigrationsToPostgresPool(pool: Pool): Promise<void> {
 
     await client.query("BEGIN");
     for (const stmt of stmts) {
-      if (existing.rows[0]?.exists && !/a2a_tasks/i.test(stmt)) {
-        continue;
+      if (hasCore) {
+        const shouldRunTasks = !hasTasksTable && /a2a_tasks/i.test(stmt);
+        const shouldRunV110 = !hasAllV110 && isV110ExtensionStatement(stmt);
+        if (!shouldRunTasks && !shouldRunV110) {
+          continue;
+        }
       }
       await client.query(stmt);
     }

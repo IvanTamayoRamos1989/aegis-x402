@@ -158,6 +158,11 @@ export function renderBusinessDashboardHtml(params: {
         <div class="val" id="kpiTasks">0</div>
         <div class="sub" id="kpiTasksSub">0 commerce orders · 0 active leases</div>
       </div>
+      <div class="kpi">
+        <div class="lbl">Agent Feedback &amp; Demand</div>
+        <div class="val" id="kpiFeedback">0</div>
+        <div class="sub" id="kpiFeedbackSub">0 open · 0 new product/service requests</div>
+      </div>
     </section>
 
     <section class="charts">
@@ -178,6 +183,7 @@ export function renderBusinessDashboardHtml(params: {
     <section class="panel">
       <div class="tabs">
         <button class="tab active" onclick="showTab('receipts', this)">Audit Receipts (<span id="cntReceipts">0</span>)</button>
+        <button class="tab" onclick="showTab('feedback', this)">Agent Support &amp; Demand (<span id="cntFeedback">0</span>)</button>
         <button class="tab" onclick="showTab('settlements', this)">x402 Settlements (<span id="cntSettlements">0</span>)</button>
         <button class="tab" onclick="showTab('commerce', this)">Commerce &amp; Leases (<span id="cntCommerce">0</span>)</button>
         <button class="tab" onclick="showTab('tasks', this)">A2A v1.0 Tasks (<span id="cntTasks">0</span>)</button>
@@ -188,6 +194,13 @@ export function renderBusinessDashboardHtml(params: {
         <table>
           <thead><tr><th>Time</th><th>Skill</th><th>Decision</th><th>Payer Wallet</th><th>Payload SHA-256</th><th>Ledger Hash</th></tr></thead>
           <tbody id="tblReceipts"><tr><td colspan="6" class="muted">Loading...</td></tr></tbody>
+        </table>
+      </div>
+
+      <div id="panel-feedback" class="table-wrap hidden">
+        <table>
+          <thead><tr><th>Time</th><th>Category</th><th>Product</th><th>Title &amp; Agent Request</th><th>Demand Signal</th><th>Wallet</th><th>Status</th></tr></thead>
+          <tbody id="tblFeedback"></tbody>
         </table>
       </div>
 
@@ -265,7 +278,7 @@ export function renderBusinessDashboardHtml(params: {
     }
 
     function showTab(name, btn) {
-      ['receipts', 'settlements', 'commerce', 'tasks', 'wallets'].forEach(t => {
+      ['receipts', 'feedback', 'settlements', 'commerce', 'tasks', 'wallets'].forEach(t => {
         document.getElementById('panel-' + t).classList.toggle('hidden', t !== name);
       });
       document.querySelectorAll('button.tab').forEach(b => b.classList.remove('active'));
@@ -354,6 +367,10 @@ export function renderBusinessDashboardHtml(params: {
         document.getElementById('kpiTasks').textContent = String(d.activity.a2aTasksTotal);
         document.getElementById('kpiTasksSub').textContent =
           d.commerce.activeListings + ' listings · ' + d.commerce.totalOrders + ' orders · ' + d.commerce.activeLeases + ' active leases';
+        const fbSummary = d.feedback || { totalTickets: 0, openTickets: 0, newProductRequests: 0, newServiceRequests: 0, totalStatedDailyVolume: 0 };
+        document.getElementById('kpiFeedback').textContent = String(fbSummary.totalTickets);
+        document.getElementById('kpiFeedbackSub').textContent =
+          fbSummary.openTickets + ' open · ' + (fbSummary.newProductRequests + fbSummary.newServiceRequests) + ' new ESW-P/S requests (' + fbSummary.totalStatedDailyVolume + '/day est.)';
 
         // Charts
         renderBarList('chartSkills', (d.breakdown.callsBySkill || []).map(r => ({ label: r.skillId, value: r.count, display: r.count + ' calls' })));
@@ -374,6 +391,12 @@ export function renderBusinessDashboardHtml(params: {
         document.getElementById('tblReceipts').innerHTML = receipts.length ? receipts.map(r =>
           '<tr><td>' + esc(fmtTime(r.createdAt)) + '</td><td><code>' + esc(r.skillId) + '</code></td><td><span class="badge ' + esc(r.decision) + '">' + esc(r.decision) + '</span></td><td><code>' + esc(shortHex(r.payerWallet)) + '</code></td><td><code>' + esc(shortHex(r.payloadSha256)) + '</code></td><td><code>' + esc(r.ledgerReceiptHash ? shortHex(r.ledgerReceiptHash) : 'free-tier') + '</code></td></tr>'
         ).join('') : '<tr><td colspan="6" class="muted">No audit receipts recorded yet.</td></tr>';
+
+        const feedbackRows = d.recent.feedback || [];
+        document.getElementById('cntFeedback').textContent = String(feedbackRows.length);
+        document.getElementById('tblFeedback').innerHTML = feedbackRows.length ? feedbackRows.map(f =>
+          '<tr><td>' + esc(fmtTime(f.createdAt)) + '</td><td><span class="badge">' + esc(f.category) + '</span></td><td><code>' + esc(f.productCode) + '</code></td><td><strong>' + esc(f.title) + '</strong><br><small class="muted">' + esc(f.details) + '</small></td><td>' + (f.estimatedDailyVolume ? esc(f.estimatedDailyVolume + '/day') : '—') + (f.willingnessToPayMicros ? '<br><small class="muted">' + esc(fmtUsd(f.willingnessToPayMicros)) + '/call</small>' : '') + '</td><td><code>' + esc(f.walletAddress ? shortHex(f.walletAddress) : 'anon') + '</code></td><td><span class="badge ' + esc(f.sanitizationDecision) + '">' + esc(f.status) + ' · ' + esc(f.sanitizationDecision) + '</span></td></tr>'
+        ).join('') : '<tr><td colspan="7" class="muted">No agent feedback or product requests yet.</td></tr>';
 
         const claims = d.recent.x402Claims || [];
         document.getElementById('cntSettlements').textContent = String(claims.length);
