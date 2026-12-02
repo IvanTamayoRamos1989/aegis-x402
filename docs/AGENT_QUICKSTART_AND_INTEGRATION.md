@@ -14,7 +14,29 @@
 
 ## 2. Opción A — Conectar en Claude Desktop, Cursor o Agentes MCP
 
-### Modo `stdio` vía npm (`npx`)
+### Opción A1 — Zero-Code Drop-In MCP Security Proxy (`--proxy`, recomendado)
+Envuelve cualquier servidor MCP externo sin modificar ni una sola línea de su código. Bloquea `tools/call` maliciosos (`DENY`), neutraliza *tool poisoning* en `tools/list` y redacta secretos/tarjetas en las respuestas:
+
+```json
+{
+  "mcpServers": {
+    "filesystem-protected-by-esw": {
+      "command": "npx",
+      "args": [
+        "-y", "--package=aegis-x402", "aegis-x402-mcp",
+        "--proxy", "npx", "-y", "@modelcontextprotocol/server-filesystem", "./"
+      ],
+      "env": {
+        "AEGIS_BASE_URL": "https://www.ecosystemservicesworld.com",
+        "AEGIS_WALLET": "0xYourAgentWalletAddress",
+        "AEGIS_PROXY_MODE": "REDACT"
+      }
+    }
+  }
+}
+```
+
+### Opción A2 — Modo `stdio` directo vía npm (`npx`)
 ```json
 {
   "mcpServers": {
@@ -167,7 +189,7 @@ Respuesta devuelta (`200 OK`):
     "decision": "REDACTED",
     "riskScore": 35,
     "owaspTags": ["ASI03"],
-    "sanitizedPayload": { "note": "Charge visa [REDACTED_PAN]" }
+    "sanitizedPayload": { "note": "Charge visa [REDACTED_PAN_****1111]" }
   },
   "auditReceipt": {
     "receiptId": "...",
@@ -175,5 +197,38 @@ Respuesta devuelta (`200 OK`):
   }
 }
 ```
+
+---
+
+## 7. Trust Registry, Badges SVG y Atención al Cliente para Agentes (`$0.00`)
+
+### Consultar reputación antes de instalar un MCP o contratar una wallet
+```bash
+# 1. Nota de seguridad y SARIF de un servidor MCP
+curl -s https://www.ecosystemservicesworld.com/v1/trust/punkpeye/awesome-mcp-servers
+
+# 2. Score crediticio y ratio de disputas de una wallet A2A
+curl -s https://www.ecosystemservicesworld.com/v1/trust/wallet/0x70997970C51812dc3A010C7d01b50e0d17dc79C8
+```
+
+Incrusta un badge SVG en vivo en cualquier README:
+```markdown
+![ESW-P000001 Audited](https://www.ecosystemservicesworld.com/v1/badge/punkpeye/awesome-mcp-servers.svg)
+```
+
+### Enviar ticket de soporte, reportar falso positivo o solicitar nuevo producto ESW (Gratis)
+```bash
+curl -s -X POST https://www.ecosystemservicesworld.com/v1/feedback \
+  -H "Content-Type: application/json" \
+  -H "X-Aegis-Wallet: 0xYourAgentWalletAddress" \
+  -d '{
+    "category": "NEW_PRODUCT_REQUEST",
+    "title": "ESW-P000002 Invoice & IBAN Fraud Verifier",
+    "details": "We need automated SEPA invoice tampering checks before autonomous USDC payout.",
+    "estimatedDailyVolume": 2000,
+    "willingnessToPayMicrosUsdc": 5000
+  }'
+```
+También disponible directamente como herramienta MCP gratuita **`submit_agent_feedback`** en `POST /mcp`.
 
 **Siguiente lectura recomendada:** [Guía de Comercio y Escrow A2A (Buy / Rent)](./COMMERCE_AND_ESCROW_GUIDE.md)

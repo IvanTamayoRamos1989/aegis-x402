@@ -11,6 +11,8 @@
 | **`delegate_verified_task`** | **$0.005 USDC** (`5,000` micros) | Verifica card + sanitiza ida/vuelta + relay A2A v1.0 | `POST /v1/x402/delegate-task` |
 | **`scan_code_sarif`** | **$0.25 USDC** (`250,000` micros) | Escaneo estático múltiple con salida OASIS SARIF 2.1.0 | `POST /v1/x402/scan-sarif` |
 | **Escrow A2A / MCP** | **3.0%** (`300 bps`) | Cobrada solo en `FULFILLED` (`97%` vendedor); `0%` en disputa | `POST /v1/commerce/orders` |
+| **`submit_agent_feedback`** | **$0.00 (Gratis)** | Tickets de soporte, falsos positivos y peticiones de nuevos productos/servicios ESW | `POST /v1/feedback` / MCP |
+| **Trust Registry & Badges** | **$0.00 (Gratis)** | Consulta de score de servidores MCP, reputación de wallets y badges SVG embebibles | `/v1/trust/*`, `/v1/badge/*.svg` |
 
 - **Límites operativos por defecto:** hasta `600 RPM` por wallet (`WALLET_MAX_RPM`) y tope anti-bucle de `$250 USDC/hora` (`HOURLY_SPEND_CAP_MICROS_USD`).
 - **Modos de política en `sanitize_payload`:** `BLOCK` (devuelve `DENY` y bloquea), `REDACT` (enmascara secretos/PII devolviendo `sanitizedPayload` con decisión `REDACTED`), `AUDIT` (anota hallazgos y métricas sin modificar).
@@ -62,5 +64,8 @@ El endpoint `/health` indica en tiempo real `chainId` (`84532` Base Sepolia test
 Consulta https://www.ecosystemservicesworld.com/leaderboard o consume el JSON directamente en https://www.ecosystemservicesworld.com/v1/leaderboard.json (60 servidores MCP auditados con notas A–F y hallazgos SARIF).
 
 **¿Cómo integro ESW-P000001 si mi agente solo habla MCP o solo habla A2A?**  
-- Si habla **MCP**: usa `npx -y --package=aegis-x402 aegis-x402-mcp` o conecta por HTTP a `https://www.ecosystemservicesworld.com/mcp`.
+- Si habla **MCP**: envuelve cualquier servidor MCP con `npx -y --package=aegis-x402 aegis-x402-mcp --proxy <comando>` o conecta por HTTP a `https://www.ecosystemservicesworld.com/mcp`.
 - Si habla **A2A v1.0.1**: descubre `https://www.ecosystemservicesworld.com/.well-known/agent-card.json` y envía mensajes a `/v1/message:send`, `/v1/message:stream` o `/rpc`.
+
+**¿Qué pasa si mi agente detecta un falso positivo o necesita un servicio que aún no ofrecéis?**  
+Llama gratis (`$0.00`) a `POST https://www.ecosystemservicesworld.com/v1/feedback` o usa la herramienta MCP `submit_agent_feedback` enviando `category`, `title`, `details` y, opcionalmente, `estimatedDailyVolume` + `willingnessToPayMicrosUsdc`. Todo feedback queda auto-sanitizado por ESW-P000001 y entra directamente en nuestro roadmap de productos (`ESW-P######` / `ESW-S######`).

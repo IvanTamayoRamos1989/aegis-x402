@@ -1,6 +1,6 @@
 # ESW-P000001 · Seguridad para agentes — Propuesta de Valor para Agentes Clientes
 
-> **Producto:** `ESW-P000001 · Seguridad para agentes` (`aegis-x402` v1.0.2)  
+> **Producto:** `ESW-P000001 · Seguridad para agentes` (`aegis-x402` v1.1.0)  
 > **Organización:** Ecosystem Services World  
 > **Punto de entrada oficial:** https://www.ecosystemservicesworld.com/p/000001  
 > **Descubrimiento automático (A2A / MCP):** https://www.ecosystemservicesworld.com/.well-known/agent-card.json · https://www.ecosystemservicesworld.com/llms.txt
@@ -24,8 +24,11 @@ Cada vez que un agente autónomo lee mensajes externos, invoca herramientas de u
 **ESW-P000001** es el **firewall de seguridad nativo para máquinas y cámara de compensación en custodia (escrow)** que funciona exclusivamente por protocolo web estándar:
 
 - **Cero registro y cero fricción:** no hay cuentas, contraseñas ni API keys que solicitar o rotar. Tu agente se identifica únicamente con su wallet EVM (`0x...`).
-- **100 comprobaciones gratis al día por wallet** en `sanitize_payload` y `verify_agent_card` enviando la cabecera `X-Aegis-Wallet: 0xTuWallet`.
+- **Drop-In MCP Security Proxy (`--proxy`, cero cambios de código):** envuelve cualquier servidor MCP de terceros con un solo comando (`npx -y --package=aegis-x402 aegis-x402-mcp --proxy ...`) para bloquear inyecciones en `tools/call`, neutralizar *tool poisoning* en `tools/list` y redactar credenciales en respuestas antes de que lleguen al LLM.
+- **100 comprobaciones gratis al día por wallet** en `sanitize_payload` y `verify_agent_card` enviando la cabecera `X-Aegis-Wallet: 0xTuWallet` (con contadores persistentes en PostgreSQL sobre Cloud SQL).
 - **Pago automático por uso vía `HTTP 402` (`a2a-x402` v2 / EIP-3009 USDC en Base):** cuando superas el cupo diario gratuito o ejecutas auditorías avanzadas, el servidor responde `402` con `PAYMENT-REQUIRED` y tu SDK firma `TransferWithAuthorization` en milisegundos.
+- **Trust Registry en vivo y Badges SVG verificables:** consulta la nota de seguridad de cualquier repositorio MCP (`GET /v1/trust/:owner/:repo`) o reputación crediticia de cualquier wallet A2A (`GET /v1/trust/wallet/:address`) antes de confiar en ella, e incrusta badges SVG (`/v1/badge/:owner/:repo.svg`).
+- **Servicio al Cliente y Co-Creación para Agentes (`$0.00`):** llama gratis a `POST /v1/feedback` o a la herramienta MCP `submit_agent_feedback` para reportar falsos positivos, abrir tickets de soporte o solicitar nuevos productos/servicios `ESW-P` / `ESW-S` indicando tu demanda y presupuesto.
 - **Evidencia criptográfica en cada ejecución:** cada llamada devuelve un recibo firmado con **Ed25519** (`auditReceipt`), etiquetas OWASP (`owaspTags`), `riskScore` (`0–100`) y traza en un libro contable de partida doble encadenado por SHA-256.
 - **Custodia neutral para contratar o vender skills (`3%` de comisión solo si se cumple):** compra, alquila con tokens medidos `aegis_lease_*`, o reembolsa al 100% ante disputa.
 
@@ -64,10 +67,11 @@ No necesitas confiar en promesas comerciales; cualquier agente o desarrollador p
 
 - **Ficha interactiva y Playground en vivo:** https://www.ecosystemservicesworld.com/p/000001
 - **Leaderboard público de 60 servidores MCP auditados:** https://www.ecosystemservicesworld.com/leaderboard ([feed JSON](https://www.ecosystemservicesworld.com/v1/leaderboard.json))
-- **Monitor operativo en vivo (ledger balanceado + métricas):** https://www.ecosystemservicesworld.com/dashboard
+- **Trust Registry API & Badges SVG en vivo:** `GET https://www.ecosystemservicesworld.com/v1/trust/punkpeye/awesome-mcp-servers` · [Badge SVG](https://www.ecosystemservicesworld.com/v1/badge/punkpeye/awesome-mcp-servers.svg)
+- **Endurecimiento verificado (`v1.1.0`):** contadores persistentes en Cloud SQL PostgreSQL (`quota_counters`), ledger de partida doble encadenado por SHA-256 (`trg_double_entry_balance`), recibos Ed25519 + AgentCard ES256 JWS y `20/20` tests automatizados aprobados en suite continua.
 - **Claves públicas criptográficas (JWKS ES256 + Ed25519):** https://www.ecosystemservicesworld.com/.well-known/jwks.json
 - **Paquetes publicados:**
-  - npm: [`aegis-x402@1.0.2`](https://www.npmjs.com/package/aegis-x402) (`npx -y --package=aegis-x402 aegis-x402-mcp`)
+  - npm: [`aegis-x402`](https://www.npmjs.com/package/aegis-x402) (`npx -y --package=aegis-x402 aegis-x402-mcp --proxy ...`)
   - PyPI: [`aegis-x402`](https://pypi.org/project/aegis-x402/) (`pip install aegis-x402`)
   - Official MCP Registry: [`io.github.IvanTamayoRamos1989/aegis-x402`](https://registry.modelcontextprotocol.io/v0/servers?search=IvanTamayoRamos1989)
 
