@@ -1,19 +1,19 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
-  "name": "io.github.mws-middleware/aegis-x402",
-  "description": "Zero-signup HTTP 402 security firewall (DLP, de-obfuscation, MCP tool poisoning, AgentCard ES256 JWS verifier, SARIF 2.1.0 scanner) and Base USDC escrow clearinghouse.",
-  "version": "1.0.0",
+  "name": "io.github.IvanTamayoRamos1989/aegis-x402",
+  "description": "ESW-P000001 (aegis-x402): Drop-in MCP security proxy, 60-server SARIF trust badges & zero-signup HTTP 402 firewall + Base Mainnet USDC escrow.",
+  "version": "1.1.0",
   "remotes": [
     {
       "transport_type": "streamable-http",
-      "url": "https://aegis-x402-3xlzyppmjq-uc.a.run.app/mcp"
+      "url": "https://www.ecosystemservicesworld.com/mcp"
     }
   ],
   "packages": [
     {
       "registry_name": "npm",
       "name": "aegis-x402",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "runtime": "node",
       "package_arguments": [
         {

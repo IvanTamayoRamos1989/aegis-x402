@@ -55,16 +55,23 @@ export interface X402ChallengeBody {
     mimeType: string;
   };
   accepts: X402AcceptOption[];
+  extensions?: Record<string, unknown>;
 }
 
 export interface SubmittedX402Payload {
   x402Version: number;
+  resource?: {
+    url?: string;
+    description?: string;
+    mimeType?: string;
+  };
   accepted: {
     scheme: "exact" | "batched";
     network: string;
     amount: string;
     asset: string;
     payTo: string;
+    maxTimeoutSeconds?: number;
     extra?: { name?: string; version?: string; chainId?: number };
   };
   payload: {
@@ -78,6 +85,7 @@ export interface SubmittedX402Payload {
       nonce: Hex;
     };
   };
+  extensions?: Record<string, unknown>;
 }
 
 export function buildX402Challenge(params: {
@@ -135,6 +143,34 @@ export function buildX402Challenge(params: {
       mimeType: params.mimeType ?? "application/json",
     },
     accepts,
+    extensions: {
+      bazaar: {
+        info: {
+          input: {
+            type: "http",
+            method: "POST",
+            bodyType: "json",
+            body: {
+              payload: { text: "Inspect payload or MCP tool output" },
+              mode: "REDACT",
+            },
+          },
+        },
+        schema: {
+          $schema: "https://json-schema.org/draft/2020-12/schema",
+          type: "object",
+          required: ["input"],
+          properties: {
+            input: {
+              type: "object",
+              properties: {
+                body: { type: "object" },
+              },
+            },
+          },
+        },
+      },
+    },
   };
 
   return {

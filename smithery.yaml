@@ -1,8 +1,8 @@
 runtime: remote
-url: https://aegis-x402-3xlzyppmjq-uc.a.run.app/mcp
+url: https://www.ecosystemservicesworld.com/mcp
 transport: streamable-http
 name: aegis-x402
-description: Zero-signup HTTP 402 A2A/MCP security firewall (DLP, prompt injection, SARIF 2.1.0, AgentCard verification) and Base USDC commerce clearinghouse.
+description: ESW-P000001 · Seguridad para agentes — Zero-signup HTTP 402 A2A/MCP security firewall, drop-in --proxy, SARIF trust badges & Base Mainnet USDC escrow.
 startCommand:
   type: stdio
   configSchema:
@@ -14,9 +14,9 @@ startCommand:
   commandFunction: |-
     (config) => ({
       command: "npx",
-      args: ["-y", "aegis-x402", "aegis-x402-mcp"],
+      args: ["-y", "--package=aegis-x402", "aegis-x402-mcp"],
       env: {
-        AEGIS_URL: "https://aegis-x402-3xlzyppmjq-uc.a.run.app",
+        AEGIS_BASE_URL: "https://www.ecosystemservicesworld.com",
         ...(config.aegisWallet ? { AEGIS_WALLET: config.aegisWallet } : {})
       }
     })

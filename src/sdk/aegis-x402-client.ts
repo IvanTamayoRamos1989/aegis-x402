@@ -60,6 +60,7 @@ export class AegisX402Client {
 
     const submitted = {
       x402Version: 2,
+      ...(challenge.resource ? { resource: challenge.resource } : {}),
       accepted: option,
       payload: {
         signature,
@@ -72,6 +73,7 @@ export class AegisX402Client {
           nonce,
         },
       },
+      ...(challenge.extensions ? { extensions: challenge.extensions } : {}),
     };
 
     return {
