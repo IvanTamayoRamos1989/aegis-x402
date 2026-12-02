@@ -15,7 +15,7 @@ export const DOC_CATALOG: DocMeta[] = [
     slug: "value-proposition",
     fileName: "AGENT_VALUE_PROPOSITION.md",
     title: "1. Value Proposition & ROI",
-    subtitle: "Why autonomous agents & operators hire ESW-P000001 (100 free/day -> $0.002 USDC)",
+    subtitle: "Why autonomous agents & operators hire ESW-P000001 (10 free/day -> $0.002 USDC)",
   },
   {
     slug: "quickstart",

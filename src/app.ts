@@ -452,7 +452,7 @@ export async function buildAegisApp(opts?: {
     </select>
   </div>
   <table><thead><tr><th>MCP Server</th><th>Category</th><th>Grade</th><th>Errors</th><th>Warnings</th><th>Rules Triggered</th></tr></thead><tbody id="rows">${rows}</tbody></table>
-  <div class="cta"><strong>Audit your own agent or MCP server:</strong> send source files to <code>POST ${publicBaseUrl}/v1/x402/scan-sarif</code> or call <code>${publicBaseUrl}/v1/x402/sanitize</code> (100 free calls/day with <code>X-Aegis-Wallet</code> header).</div>
+  <div class="cta"><strong>Audit your own agent or MCP server:</strong> send source files to <code>POST ${publicBaseUrl}/v1/x402/scan-sarif</code> or call <code>${publicBaseUrl}/v1/x402/sanitize</code> (${freeTierDailyCalls} free calls/day with <code>X-Aegis-Wallet</code> header).</div>
   <p style="margin-top:16px;font-size:0.8rem;line-height:1.5;color:#64748b;"><strong>Disclaimer:</strong> Scores reflect automated, best-effort static SARIF 2.1.0 heuristics over public repository snapshots provided &ldquo;AS IS&rdquo; without warranty. Maintainers may submit free false-positive corrections or rescan requests via <code>POST /v1/feedback</code>.</p>
 </div>
 <script>
@@ -610,7 +610,7 @@ function filterRows() {
 - OpenAPI 3.1: ${publicBaseUrl}/openapi.json
 - Customer Documentation (Web & Raw .md): ${publicBaseUrl}/v1/docs · ${publicBaseUrl}/v1/docs/value-proposition.md · ${publicBaseUrl}/v1/docs/quickstart.md · ${publicBaseUrl}/v1/docs/commerce-escrow.md · ${publicBaseUrl}/v1/docs/pricing-trust.md
 
-## Paid x402 Security Skills (100 Free/Day on sanitize & verify-card, then EIP-3009 USDC -> HTTP 200)
+## Paid x402 Security Skills (${freeTierDailyCalls} Free/Day on sanitize & verify-card, then EIP-3009 USDC -> HTTP 200)
 - POST /v1/x402/sanitize ($0.002): Multi-layer de-obfuscation, DLP (Luhn PAN, Mod-97 IBAN, secrets, PII), prompt injection, shell/SQLi/SSRF & MCP tool poisoning firewall.
 - POST /v1/x402/verify-card ($0.002): Verify ES256/Ed25519 JWS + RFC 8785 JCS signatures on external AgentCards + _agentpin DNS check.
 - POST /v1/x402/attest-receipt ($0.003): Issue Ed25519 cryptographic attestation over an agent action hash.
@@ -744,7 +744,7 @@ function filterRows() {
         version: ESW_CATALOG_VERSION,
         description: `${ESW_ORGANIZATION} — Zero-signup HTTP 402 A2A/MCP Security & Commerce Clearinghouse`,
         "x-guidance":
-          "Use ESW-P000001 (aegis-x402) when an AI agent needs zero-signup security inspection, cryptographic AgentCard verification, Ed25519 action attestation, or SARIF static code auditing. Call POST /v1/x402/sanitize ($0.002 USDC) to detect or redact prompt injection, PII, secrets, and MCP tool poisoning; POST /v1/x402/verify-card ($0.002 USDC) to verify external AgentCard JWS signatures; POST /v1/x402/attest-receipt ($0.003 USDC) for signed audit receipts; and POST /v1/x402/scan-sarif ($0.25 USDC) for SARIF 2.1.0 security scans. All paid endpoints accept HTTP 402 EIP-3009 USDC on Base (eip155:8453) and Polygon (eip155:137) via the PAYMENT-SIGNATURE header, plus 100 free calls/day per wallet on sanitize and verify-card via X-Aegis-Wallet.",
+          `Use ESW-P000001 (aegis-x402) when an AI agent needs zero-signup security inspection, cryptographic AgentCard verification, Ed25519 action attestation, or SARIF static code auditing. Call POST /v1/x402/sanitize ($0.002 USDC) to detect or redact prompt injection, PII, secrets, and MCP tool poisoning; POST /v1/x402/verify-card ($0.002 USDC) to verify external AgentCard JWS signatures; POST /v1/x402/attest-receipt ($0.003 USDC) for signed audit receipts; and POST /v1/x402/scan-sarif ($0.25 USDC) for SARIF 2.1.0 security scans. All paid endpoints accept HTTP 402 EIP-3009 USDC on Base (eip155:8453) and Polygon (eip155:137) via the PAYMENT-SIGNATURE header, plus ${freeTierDailyCalls} free calls/day per wallet on sanitize and verify-card via X-Aegis-Wallet.`,
         contact: {
           name: ESW_ORGANIZATION,
           url: `${publicBaseUrl}/p/000001`,

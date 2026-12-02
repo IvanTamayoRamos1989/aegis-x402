@@ -253,7 +253,7 @@ curl -X POST ${safeBaseUrl}/v1/message:send \\
       <div class="grid-3" style="margin:0;">
         <a class="card" href="/v1/docs/value-proposition" style="display:block;color:inherit;text-decoration:none;">
           <h3>1. Value Proposition &amp; ROI</h3>
-          <p>Threat taxonomy, unit economics (100 free/day &rarr; $0.002 USDC), and comparison vs. traditional B2B firewalls.</p>
+          <p>Threat taxonomy, unit economics (${params.freeTierDailyCalls} free/day &rarr; $0.002 USDC), and comparison vs. traditional B2B firewalls.</p>
         </a>
         <a class="card" href="/v1/docs/quickstart" style="display:block;color:inherit;text-decoration:none;">
           <h3>2. 10-Second Integration Guide</h3>

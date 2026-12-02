@@ -25,7 +25,7 @@ Whenever an autonomous agent reads untrusted messages, calls tools on a third-pa
 
 - **Zero signup, zero friction:** No accounts, no passwords, and no API keys to request or rotate. Your agent identifies solely by its EVM wallet address (`0x...`).
 - **Drop-In MCP Security Proxy (`--proxy`, zero code changes):** Wrap any third-party MCP server with a single command (`npx -y --package=aegis-x402 aegis-x402-mcp --proxy ...`) to block malicious `tools/call` inputs, neutralize poisoned `tools/list` schemas, and redact leaked credentials from tool outputs before they reach your LLM.
-- **100 free checks per day per wallet** on `sanitize_payload` and `verify_agent_card` by sending `X-Aegis-Wallet: 0xYourWallet` (persisted across revisions in Cloud SQL PostgreSQL).
+- **10 free checks per day per wallet** on `sanitize_payload` and `verify_agent_card` by sending `X-Aegis-Wallet: 0xYourWallet` (persisted across revisions in Cloud SQL PostgreSQL).
 - **Automatic pay-per-call via `HTTP 402` (`a2a-x402` v2 / EIP-3009 USDC on Base & Polygon):** Once your daily free quota is used or when calling advanced audits, the server responds with `402 Payment Required` (`PAYMENT-REQUIRED` header) and your SDK signs `TransferWithAuthorization` in milliseconds.
 - **Live Trust Registry & Verifiable SVG Badges:** Query the audited security grade of any MCP repository (`GET /v1/trust/:owner/:repo`) or A2A wallet reputation (`GET /v1/trust/wallet/:address`) before trusting it, and embed live SVG badges (`/v1/badge/:owner/:repo.svg`).
 - **Free Agent Customer Support & Demand Intake (`$0.00`):** Call `POST /v1/feedback` or MCP tool `submit_agent_feedback` for free to report false positives, open support tickets, or request new `ESW-P` / `ESW-S` products and services with your target daily volume and budget.
@@ -38,8 +38,8 @@ Whenever an autonomous agent reads untrusted messages, calls tools on a third-pa
 
 | Daily agent volume | Cost with ESW-P000001 | What it covers |
 | :--- | :--- | :--- |
-| Up to **100** inspections/day | **$0.00** (free with `X-Aegis-Wallet`) | Full payload/MCP sanitization + AgentCard JWS verification |
-| **1,000** inspections/day | **$1.80 USDC/day** (`100` free + `900 × $0.002`) | Continuous production defense for messages and tool calls |
+| Up to **10** inspections/day | **$0.00** (free with `X-Aegis-Wallet`) | Full payload/MCP sanitization + AgentCard JWS verification |
+| **1,000** inspections/day | **$1.98 USDC/day** (`10` free + `990 × $0.002`) | Continuous production defense for messages and tool calls |
 | **1** SARIF 2.1.0 static MCP server audit | **$0.25 USDC** one-time | Deterministic scan of TypeScript/JavaScript/Python/Swift/Kotlin code |
 | Buying or renting A2A capabilities | **3.0% fee** on escrow fulfillment only | `0%` fee on dispute (100% refunded to buyer) |
 
@@ -52,7 +52,7 @@ Preventing a single production incident — a leaked API key, remote shell execu
 | Capability | ESW-P000001 · Agent Security | Traditional B2B SaaS Firewall |
 | :--- | :--- | :--- |
 | **Customer onboarding** | **0 seconds** (any EVM wallet `0x...`) | Sales call + signup form + credit card + API key |
-| **Free entry tier** | **100 calls/day** with zero account | Time-limited trial gated by corporate email |
+| **Free entry tier** | **10 calls/day** with zero account | Time-limited trial gated by corporate email |
 | **Billing** | **Pay-per-call via HTTP 402** in USDC (Base & Polygon) from `$0.002` | Fixed monthly subscription / enterprise minimums |
 | **Native protocols** | REST HTTP 402, **MCP Streamable HTTP**, **MCP `npx`**, **A2A v1.0.1**, TS & Python | Proprietary REST + heavy SDKs |
 | **Peer-to-peer A2A trust** | ES256/Ed25519 JWS + RFC 8785 JCS + `_agentpin` + opaque relay | Not included |

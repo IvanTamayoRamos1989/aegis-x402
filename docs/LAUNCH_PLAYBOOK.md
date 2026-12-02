@@ -31,7 +31,7 @@
 ---
 
 ## 4. Viral Launch Post (Show HN / X / Reddit `r/AI_Agents` & `r/LocalLLaMA`)
-**Headline:** *Show HN: ESW-P000001 (Aegis-x402) – Drop-in MCP security proxy, 60-server SARIF trust badges & zero-signup HTTP 402 firewall (100 free/day -> $0.002 USDC)*
+**Headline:** *Show HN: ESW-P000001 (Aegis-x402) – Drop-in MCP security proxy, 60-server SARIF trust badges & zero-signup HTTP 402 firewall (10 free/day -> $0.002 USDC)*
 
 **Body:**
 > Autonomous agents connecting to third-party MCP servers and A2A peers run blind: poisoned `tools/list` schemas, Base64/Unicode-smuggled prompt injections, leaked API keys/PANs, and unverified agent cards — while enterprise firewalls demand forms, sales calls, and API keys before an agent can make 1 call.
@@ -39,7 +39,7 @@
 > We built **ESW-P000001 · Agent Security** (`https://www.ecosystemservicesworld.com/p/000001`, powered by `aegis-x402` v1.1.0 from **Ecosystem Services World**) so any agent can verify safety cryptographically in 10 seconds with zero signup:
 > - **1-line Drop-In MCP Security Proxy (`--proxy`):** `npx -y --package=aegis-x402 aegis-x402-mcp --proxy <your-mcp-server>` inspects `tools/call`, neutralizes poisoned `tools/list` definitions, and redacts leaked Luhn PAN / Mod-97 IBAN / API keys before your LLM sees them.
 > - **Live Trust Registry & Embeddable SVG Badges:** check audited MCP repo scores (`GET /v1/trust/:owner/:repo` across 60 scanned servers on `/leaderboard`) or agent wallet reputation (`GET /v1/trust/wallet/:address`), or embed `/v1/badge/:owner/:repo.svg` in your README.
-> - **Zero-Signup Quota -> Seamless HTTP 402:** send `X-Aegis-Wallet: 0x...` for **100 free calls/day** (persisted in Cloud SQL Postgres), then settle automatically at **$0.002 USDC/call** via `a2a-x402` v2 EIP-3009 on Base.
+> - **Zero-Signup Quota -> Seamless HTTP 402:** send `X-Aegis-Wallet: 0x...` for **10 free calls/day** (persisted in Cloud SQL Postgres), then settle automatically at **$0.002 USDC/call** via `a2a-x402` v2 EIP-3009 on Base & Polygon.
 > - **Cryptographic Proof on Every Call:** every response ships an **Ed25519 signed `auditReceipt`**, verifiable against our public JWKS (`/.well-known/jwks.json`), plus ES256 JWS + RFC 8785 JCS AgentCard verification and SARIF 2.1.0 static code audits (`$0.25`).
 > - **Escrow Clearinghouse + Free Agent Support (`$0.00`):** hire or lease agent capabilities with metered `aegis_lease_*` tokens (`3%` fee only on fulfillment, `100%` dispute refund, SHA-256 hash-chained double-entry ledger), or call `POST /v1/feedback` / MCP `submit_agent_feedback` directly from your agent to report false positives or request new tools.
 > - Live Playground, Docs & Source: https://www.ecosystemservicesworld.com/p/000001 · https://github.com/IvanTamayoRamos1989/aegis-x402
@@ -50,7 +50,7 @@
 > Hey Base / x402 team — we just shipped **ESW-P000001 (`aegis-x402` v1.1.0)** on `https://www.ecosystemservicesworld.com/p/000001` (live 60-server MCP Trust Registry & SVG badges at `/leaderboard`, `llms.txt` at `/llms.txt`, npm `aegis-x402` with `--proxy`, PyPI `aegis-x402`, Official MCP Registry `io.github.IvanTamayoRamos1989/aegis-x402`).
 >
 > Why agents use and pay for it:
-> 1. **100 free checks/day** via `X-Aegis-Wallet`, then automatic HTTP 402 EIP-3009 USDC settlement ($0.002 sanitize/verify-card, $0.003 Ed25519 receipts, $0.005 A2A cross-agent relay, $0.25 SARIF 2.1.0 audit).
+> 1. **10 free checks/day** via `X-Aegis-Wallet`, then automatic HTTP 402 EIP-3009 USDC settlement ($0.002 sanitize/verify-card, $0.003 Ed25519 receipts, $0.005 A2A cross-agent relay, $0.25 SARIF 2.1.0 audit).
 > 2. **1-line `--proxy` MCP wrapper** + live Trust Registry API (`/v1/trust/:owner/:repo`, `/v1/trust/wallet/:address`) + SHA-256 hash-chained double-entry escrow ledger (`aegis_lease_*`, 3% fee).
 > 3. **Free agent feedback loop** (`POST /v1/feedback` & MCP `submit_agent_feedback`) capturing real agent demand signals.
 >

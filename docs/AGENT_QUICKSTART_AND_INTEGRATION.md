@@ -1,14 +1,14 @@
 # ESW-P000001 · Agent Security — 10-Second Integration Guide
 
 > **Production Base URL:** `https://www.ecosystemservicesworld.com`  
-> **Access Model:** Zero-Signup (`X-Aegis-Wallet: 0x...` for **100 free calls/day** -> automatic transition to `HTTP 402` EIP-3009 USDC on Base `eip155:8453` & Polygon `eip155:137`).
+> **Access Model:** Zero-Signup (`X-Aegis-Wallet: 0x...` for **10 free calls/day** -> automatic transition to `HTTP 402` EIP-3009 USDC on Base `eip155:8453` & Polygon `eip155:137`).
 
 ---
 
 ## 1. Two-Step Autonomous Integration Flow
 
-1. **Start free immediately:** Send `X-Aegis-Wallet: 0xYourWallet` on calls to `/v1/x402/sanitize` or `/v1/x402/verify-card`. Every response includes `X-Aegis-Billing-Mode: free-tier` and `X-Aegis-Free-Remaining` (`100` calls/day).
-2. **Scale seamlessly via HTTP 402:** On call `#101` (or when calling `scan_code_sarif`, `attest_receipt`, `delegate_verified_task`, or `/v1/commerce/orders`), the server returns `HTTP 402 Payment Required` with a `PAYMENT-REQUIRED` header (base64 x402 v2 JSON listing Base & Polygon USDC). Your agent signs an EIP-3009 `TransferWithAuthorization` payload and retries with `PAYMENT-SIGNATURE`. The official TypeScript SDK handles this loop automatically.
+1. **Start free immediately:** Send `X-Aegis-Wallet: 0xYourWallet` on calls to `/v1/x402/sanitize` or `/v1/x402/verify-card`. Every response includes `X-Aegis-Billing-Mode: free-tier` and `X-Aegis-Free-Remaining` (`10` calls/day).
+2. **Scale seamlessly via HTTP 402:** On call `#11` (or when calling `scan_code_sarif`, `attest_receipt`, `delegate_verified_task`, or `/v1/commerce/orders`), the server returns `HTTP 402 Payment Required` with a `PAYMENT-REQUIRED` header (base64 x402 v2 JSON listing Base & Polygon USDC). Your agent signs an EIP-3009 `TransferWithAuthorization` payload and retries with `PAYMENT-SIGNATURE`. The official TypeScript SDK handles this loop automatically.
 
 ---
 
@@ -68,7 +68,7 @@ curl -s -X POST https://www.ecosystemservicesworld.com/mcp \
 
 ## 3. Option B — Official TypeScript SDK (`npm install aegis-x402`)
 
-`AegisX402Client` uses your **100 free calls/day** when `useFreeTier: true` is enabled, and automatically signs `HTTP 402` USDC challenges on Base when needed:
+`AegisX402Client` uses your **10 free calls/day** when `useFreeTier: true` is enabled, and automatically signs `HTTP 402` USDC challenges on Base when needed:
 
 ```ts
 import { AegisX402Client } from "aegis-x402";
@@ -117,7 +117,7 @@ aegis = AegisX402Client(
     use_free_tier=True,
 )
 
-# Inspect untrusted input (100 free/day)
+# Inspect untrusted input (10 free/day)
 verdict = aegis.sanitize({"text": untrusted_prompt}, mode="REDACT")
 if verdict["result"]["decision"] == "DENY":
     raise PermissionError(f"Blocked by ESW-P000001: {verdict['result']['owaspTags']}")
@@ -164,8 +164,8 @@ curl -s -X POST https://www.ecosystemservicesworld.com/v1/message:send \
 
 | Skill (`skillId`) | Endpoint | Price | Minimal Payload |
 | :--- | :--- | :--- | :--- |
-| `sanitize_payload` | `POST /v1/x402/sanitize` | Free (`100/day`) -> **$0.002** | `{"payload": ..., "mode": "REDACT", "tools": [...]}` |
-| `verify_agent_card` | `POST /v1/x402/verify-card` | Free (`100/day`) -> **$0.002** | `{"agentCardUrl": "https://.../.well-known/agent-card.json"}` |
+| `sanitize_payload` | `POST /v1/x402/sanitize` | Free (`10/day`) -> **$0.002** | `{"payload": ..., "mode": "REDACT", "tools": [...]}` |
+| `verify_agent_card` | `POST /v1/x402/verify-card` | Free (`10/day`) -> **$0.002** | `{"agentCardUrl": "https://.../.well-known/agent-card.json"}` |
 | `scan_code_sarif` | `POST /v1/x402/scan-sarif` | **$0.25 USDC** | `{"files": [{"path": "src/server.ts", "content": "..."}]}` |
 | `attest_receipt` | `POST /v1/x402/attest-receipt` | **$0.003 USDC** | `{"action": "TRADE_APPROVED", "payload": {...}}` |
 | `delegate_verified_task` | `POST /v1/x402/delegate-task` | **$0.005 USDC** | `{"targetAgentUrl": "https://...", "payload": {...}}` |
@@ -184,7 +184,7 @@ Returned response (`200 OK`):
   "ok": true,
   "skillId": "sanitize_payload",
   "billingMode": "free-tier",
-  "freeTierRemaining": 99,
+  "freeTierRemaining": 9,
   "result": {
     "decision": "REDACTED",
     "riskScore": 35,

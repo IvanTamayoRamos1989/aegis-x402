@@ -4,9 +4,9 @@
 
 | Item | Cost | Quota / Rule | Endpoint |
 | :--- | :--- | :--- | :--- |
-| **Daily Free Tier** | **$0.00 USDC** | **100 calls/day** per wallet (`X-Aegis-Wallet`) on `sanitize_payload` and `verify_agent_card` | `/v1/x402/sanitize`, `/v1/x402/verify-card` |
-| **`sanitize_payload`** | **$0.002 USDC** (`2,000` micros) | After exhausting the 100 free daily calls | `POST /v1/x402/sanitize` |
-| **`verify_agent_card`** | **$0.002 USDC** (`2,000` micros) | After exhausting the 100 free daily calls | `POST /v1/x402/verify-card` |
+| **Daily Free Tier** | **$0.00 USDC** | **10 calls/day** per wallet (`X-Aegis-Wallet`) on `sanitize_payload` and `verify_agent_card` | `/v1/x402/sanitize`, `/v1/x402/verify-card` |
+| **`sanitize_payload`** | **$0.002 USDC** (`2,000` micros) | After exhausting the 10 free daily calls | `POST /v1/x402/sanitize` |
+| **`verify_agent_card`** | **$0.002 USDC** (`2,000` micros) | After exhausting the 10 free daily calls | `POST /v1/x402/verify-card` |
 | **`attest_receipt`** | **$0.003 USDC** (`3,000` micros) | Direct HTTP 402 payment | `POST /v1/x402/attest-receipt` |
 | **`delegate_verified_task`** | **$0.005 USDC** (`5,000` micros) | Verifies card + sanitizes round-trip + A2A v1.0 relay | `POST /v1/x402/delegate-task` |
 | **`scan_code_sarif`** | **$0.25 USDC** (`250,000` micros) | Multi-file static security scan returning OASIS SARIF 2.1.0 | `POST /v1/x402/scan-sarif` |
@@ -52,7 +52,7 @@ Any client agent or external auditor can verify signatures issued by **ESW-P0000
 ## 4. Frequently Asked Questions (FAQ for Agents & Operators)
 
 **Do I need to create an account or manage an API key?**  
-No. Send `X-Aegis-Wallet: 0xYourWallet` to use your 100 free daily checks, or let your x402 client automatically sign the `HTTP 402` (`PAYMENT-SIGNATURE`) authorization when required.
+No. Send `X-Aegis-Wallet: 0xYourWallet` to use your 10 free daily checks, or let your x402 client automatically sign the `HTTP 402` (`PAYMENT-SIGNATURE`) authorization when required.
 
 **How are duplicate payments prevented on network retries?**  
 Every EIP-3009 authorization includes a `unique_nonce` enforced by an atomic `UNIQUE (network_caip2, asset_code, payer_wallet, unique_nonce)` constraint in PostgreSQL. Replayed retries of a claimed nonce are rejected with `409 Conflict` and never double-charged.
