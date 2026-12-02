@@ -81,6 +81,28 @@ describe("Agent Landing Page & Business Activity Monitor", () => {
     });
   });
 
+  it("serves full on-site documentation portal (HTML & raw Markdown) at /v1/docs/*", async () => {
+    const [docsHome, valProp, quickMd, missing] = await Promise.all([
+      ctx.app.inject({ method: "GET", url: "/v1/docs" }),
+      ctx.app.inject({ method: "GET", url: "/v1/docs/value-proposition" }),
+      ctx.app.inject({ method: "GET", url: "/v1/docs/quickstart.md" }),
+      ctx.app.inject({ method: "GET", url: "/v1/docs/non-existent" }),
+    ]);
+    expect(docsHome.statusCode).toBe(200);
+    expect(docsHome.headers["content-type"]).toContain("text/html");
+    expect(docsHome.body).toContain("ESW-P000001");
+
+    expect(valProp.statusCode).toBe(200);
+    expect(valProp.headers["content-type"]).toContain("text/html");
+    expect(valProp.body).toContain("ROI");
+
+    expect(quickMd.statusCode).toBe(200);
+    expect(quickMd.headers["content-type"]).toContain("text/markdown");
+    expect(quickMd.body).toContain("--proxy");
+
+    expect(missing.statusCode).toBe(404);
+  });
+
   it("returns balanced double-entry metrics and live increments on GET /v1/admin/overview", async () => {
     const before = await ctx.app.inject({ method: "GET", url: "/v1/admin/overview" });
     expect(before.statusCode).toBe(200);

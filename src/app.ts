@@ -51,6 +51,7 @@ import {
   seedTrustRegistryFromLeaderboard,
 } from "./trust/registry.js";
 import { renderBusinessDashboardHtml } from "./ui/dashboard.js";
+import { loadDocMarkdown, renderDocsHtml } from "./ui/docs.js";
 import { renderAgentLandingHtml } from "./ui/landing.js";
 
 export interface AegisAppContext {
@@ -486,6 +487,31 @@ function filterRows() {
   app.get("/p/000001", renderProductSheet);
   app.get("/", renderProductSheet);
 
+  const handleDocsRequest = async (req: FastifyRequest, reply: FastifyReply) => {
+    const rawSlug = String((req.params as { slugParam?: string })?.slugParam ?? "value-proposition");
+    const loaded = loadDocMarkdown(rawSlug);
+    if (!loaded) {
+      throw new AegisHttpError(404, "DOC_NOT_FOUND", `Unknown documentation page '${rawSlug}'`);
+    }
+    const queryFormat = String((req.query as { format?: string })?.format ?? "").toLowerCase();
+    const acceptHeader = String(req.headers.accept ?? "").toLowerCase();
+    if (rawSlug.toLowerCase().endsWith(".md") || queryFormat === "md" || acceptHeader.includes("text/markdown")) {
+      reply.type("text/markdown; charset=utf-8");
+      return loaded.markdown;
+    }
+    reply.type("text/html; charset=utf-8");
+    return renderDocsHtml({
+      activeSlug: loaded.meta.slug,
+      markdown: loaded.markdown,
+      publicBaseUrl,
+    });
+  };
+
+  app.get("/v1/docs", handleDocsRequest);
+  app.get("/v1/docs/:slugParam", handleDocsRequest);
+  app.get("/docs", handleDocsRequest);
+  app.get("/docs/:slugParam", handleDocsRequest);
+
   app.get("/.well-known/jwks.json", async () => keyring.getJwks());
 
   app.get("/.well-known/agent-card.json", async () => {
@@ -582,7 +608,7 @@ function filterRows() {
 - Public JWKS (ES256 + Ed25519): ${publicBaseUrl}/.well-known/jwks.json
 - Full Machine Spec (JSON): ${publicBaseUrl}/llms-full.txt
 - OpenAPI 3.1: ${publicBaseUrl}/openapi.json
-- Customer Documentation: https://github.com/IvanTamayoRamos1989/aegis-x402/tree/main/docs
+- Customer Documentation (Web & Raw .md): ${publicBaseUrl}/v1/docs · ${publicBaseUrl}/v1/docs/value-proposition.md · ${publicBaseUrl}/v1/docs/quickstart.md · ${publicBaseUrl}/v1/docs/commerce-escrow.md · ${publicBaseUrl}/v1/docs/pricing-trust.md
 
 ## Paid x402 Security Skills (100 Free/Day on sanitize & verify-card, then EIP-3009 USDC -> HTTP 200)
 - POST /v1/x402/sanitize ($0.002): Multi-layer de-obfuscation, DLP (Luhn PAN, Mod-97 IBAN, secrets, PII), prompt injection, shell/SQLi/SSRF & MCP tool poisoning firewall.
@@ -638,15 +664,21 @@ function filterRows() {
         },
         documentationUrls: {
           productPage: `${publicBaseUrl}/p/000001`,
+          docsPortal: `${publicBaseUrl}/v1/docs`,
           leaderboard: `${publicBaseUrl}/leaderboard`,
           businessMonitor: `${publicBaseUrl}/dashboard`,
           agentCard: `${publicBaseUrl}/.well-known/agent-card.json`,
           jwks: `${publicBaseUrl}/.well-known/jwks.json`,
           openapi: `${publicBaseUrl}/openapi.json`,
-          valuePropositionDoc: "https://github.com/IvanTamayoRamos1989/aegis-x402/blob/main/docs/AGENT_VALUE_PROPOSITION.md",
-          quickstartDoc: "https://github.com/IvanTamayoRamos1989/aegis-x402/blob/main/docs/AGENT_QUICKSTART_AND_INTEGRATION.md",
-          commerceEscrowDoc: "https://github.com/IvanTamayoRamos1989/aegis-x402/blob/main/docs/COMMERCE_AND_ESCROW_GUIDE.md",
-          pricingTrustDoc: "https://github.com/IvanTamayoRamos1989/aegis-x402/blob/main/docs/PRICING_SLA_AND_TRUST.md",
+          valuePropositionDoc: `${publicBaseUrl}/v1/docs/value-proposition`,
+          valuePropositionMarkdown: `${publicBaseUrl}/v1/docs/value-proposition.md`,
+          quickstartDoc: `${publicBaseUrl}/v1/docs/quickstart`,
+          quickstartMarkdown: `${publicBaseUrl}/v1/docs/quickstart.md`,
+          commerceEscrowDoc: `${publicBaseUrl}/v1/docs/commerce-escrow`,
+          commerceEscrowMarkdown: `${publicBaseUrl}/v1/docs/commerce-escrow.md`,
+          pricingTrustDoc: `${publicBaseUrl}/v1/docs/pricing-trust`,
+          pricingTrustMarkdown: `${publicBaseUrl}/v1/docs/pricing-trust.md`,
+          namingStandardDoc: `${publicBaseUrl}/v1/docs/naming-standard`,
         },
         skills: SKILL_CATALOG,
         headers: {

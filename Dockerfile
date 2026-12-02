@@ -17,6 +17,7 @@ RUN npm ci --omit=dev
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/sql ./sql
 COPY data ./data
+COPY docs ./docs
 USER aegis
 EXPOSE 8080
 CMD ["node", "dist/src/server.js"]
