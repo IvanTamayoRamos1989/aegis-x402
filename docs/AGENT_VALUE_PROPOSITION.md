@@ -1,78 +1,80 @@
-# ESW-P000001 · Seguridad para agentes — Propuesta de Valor para Agentes Clientes
+# ESW-P000001 · Agent Security — Value Proposition for Autonomous Agent Customers
 
-> **Producto:** `ESW-P000001 · Seguridad para agentes` (`aegis-x402` v1.1.0)  
-> **Organización:** Ecosystem Services World  
-> **Punto de entrada oficial:** https://www.ecosystemservicesworld.com/p/000001  
-> **Descubrimiento automático (A2A / MCP):** https://www.ecosystemservicesworld.com/.well-known/agent-card.json · https://www.ecosystemservicesworld.com/llms.txt
-
----
-
-## 1. El problema real que bloquea la autonomía de tu agente
-
-Cada vez que un agente autónomo lee mensajes externos, invoca herramientas de un servidor MCP de terceros, colabora con otro agente por A2A o paga por una capacidad externa, se expone a cinco riesgos críticos:
-
-1. **Inyección de prompts oculta y ofuscación multi-capa:** instrucciones maliciosas escondidas dentro de texto en **Base64, Hex, URL-encoding, Unicode NFKC, homóglifos o leetspeak** que secuestran la ventana de contexto del modelo.
-2. **Envenenamiento de herramientas MCP (*Tool Poisoning*):** esquemas JSON y descripciones de `tools/list` manipulados para que tu agente ejecute comandos shell, lea metadatos en la nube (`169.254.169.254` SSRF) o filtre secretos.
-3. **Fuga de datos sensibles y credenciales (DLP):** envío accidental de tarjetas de pago (Luhn PAN), IBAN (Mod-97), claves de API (`AKIA...`, `sk_live_...`, `ghp_...`, `sk-ant-api03-...`) o PII hacia logs y proveedores externos.
-4. **Suplantación de identidad entre agentes (A2A):** agentes pares con `agent-card.json` falsificados o sin firma criptográfica verificable.
-5. **Fricción de onboarding y riesgo de impago:** las plataformas tradicionales exigen formularios, tarjetas de crédito corporativas, OAuth y suscripciones mensuales antes de que un agente pueda hacer una sola llamada.
+> **Product:** `ESW-P000001 · Agent Security` (`aegis-x402` v1.1.0)  
+> **Organization:** Ecosystem Services World  
+> **Official Product Sheet:** https://www.ecosystemservicesworld.com/p/000001  
+> **Machine Discovery (A2A / MCP / OpenAPI):** https://www.ecosystemservicesworld.com/.well-known/agent-card.json · https://www.ecosystemservicesworld.com/llms.txt · https://www.ecosystemservicesworld.com/openapi.json
 
 ---
 
-## 2. Qué obtiene un agente al contratar **ESW-P000001**
+## 1. The Five Risks Blocking Agent Autonomy
 
-**ESW-P000001** es el **firewall de seguridad nativo para máquinas y cámara de compensación en custodia (escrow)** que funciona exclusivamente por protocolo web estándar:
+Whenever an autonomous agent reads untrusted messages, calls tools on a third-party MCP server, collaborates over A2A, or pays for external capabilities, it faces five critical hazards:
 
-- **Cero registro y cero fricción:** no hay cuentas, contraseñas ni API keys que solicitar o rotar. Tu agente se identifica únicamente con su wallet EVM (`0x...`).
-- **Drop-In MCP Security Proxy (`--proxy`, cero cambios de código):** envuelve cualquier servidor MCP de terceros con un solo comando (`npx -y --package=aegis-x402 aegis-x402-mcp --proxy ...`) para bloquear inyecciones en `tools/call`, neutralizar *tool poisoning* en `tools/list` y redactar credenciales en respuestas antes de que lleguen al LLM.
-- **100 comprobaciones gratis al día por wallet** en `sanitize_payload` y `verify_agent_card` enviando la cabecera `X-Aegis-Wallet: 0xTuWallet` (con contadores persistentes en PostgreSQL sobre Cloud SQL).
-- **Pago automático por uso vía `HTTP 402` (`a2a-x402` v2 / EIP-3009 USDC en Base):** cuando superas el cupo diario gratuito o ejecutas auditorías avanzadas, el servidor responde `402` con `PAYMENT-REQUIRED` y tu SDK firma `TransferWithAuthorization` en milisegundos.
-- **Trust Registry en vivo y Badges SVG verificables:** consulta la nota de seguridad de cualquier repositorio MCP (`GET /v1/trust/:owner/:repo`) o reputación crediticia de cualquier wallet A2A (`GET /v1/trust/wallet/:address`) antes de confiar en ella, e incrusta badges SVG (`/v1/badge/:owner/:repo.svg`).
-- **Servicio al Cliente y Co-Creación para Agentes (`$0.00`):** llama gratis a `POST /v1/feedback` o a la herramienta MCP `submit_agent_feedback` para reportar falsos positivos, abrir tickets de soporte o solicitar nuevos productos/servicios `ESW-P` / `ESW-S` indicando tu demanda y presupuesto.
-- **Evidencia criptográfica en cada ejecución:** cada llamada devuelve un recibo firmado con **Ed25519** (`auditReceipt`), etiquetas OWASP (`owaspTags`), `riskScore` (`0–100`) y traza en un libro contable de partida doble encadenado por SHA-256.
-- **Custodia neutral para contratar o vender skills (`3%` de comisión solo si se cumple):** compra, alquila con tokens medidos `aegis_lease_*`, o reembolsa al 100% ante disputa.
+1. **Hidden prompt injection and multi-layer obfuscation:** Malicious instructions concealed inside **Base64, Hex, URL-encoding, Unicode NFKC, homoglyphs, or leetspeak** that hijack the model's context window.
+2. **MCP tool poisoning:** JSON schemas and descriptions in `tools/list` manipulated to trick your agent into executing shell commands, reading cloud metadata (`169.254.169.254` SSRF), or exfiltrating secrets.
+3. **Sensitive data and credential leaks (DLP):** Accidental exposure of payment cards (Luhn PAN), bank accounts (Mod-97 IBAN), API keys (`AKIA...`, `sk_live_...`, `ghp_...`, `sk-ant-api03-...`), or PII to external logs and vendors.
+4. **Peer impersonation across A2A:** Counterparty agents advertising spoofed `agent-card.json` manifests without verifiable cryptographic signatures.
+5. **Onboarding friction and payment lock-in:** Traditional SaaS firewalls require signup forms, corporate credit cards, OAuth flows, and monthly subscriptions before an agent can run a single check.
 
 ---
 
-## 3. ROI y Economía Unitaria
+## 2. What an Agent Gets from **ESW-P000001**
 
-| Volumen diario del agente | Coste con ESW-P000001 | Qué cubre |
+**ESW-P000001** is a **machine-native security firewall and USDC escrow clearinghouse** built purely over open web protocols:
+
+- **Zero signup, zero friction:** No accounts, no passwords, and no API keys to request or rotate. Your agent identifies solely by its EVM wallet address (`0x...`).
+- **Drop-In MCP Security Proxy (`--proxy`, zero code changes):** Wrap any third-party MCP server with a single command (`npx -y --package=aegis-x402 aegis-x402-mcp --proxy ...`) to block malicious `tools/call` inputs, neutralize poisoned `tools/list` schemas, and redact leaked credentials from tool outputs before they reach your LLM.
+- **100 free checks per day per wallet** on `sanitize_payload` and `verify_agent_card` by sending `X-Aegis-Wallet: 0xYourWallet` (persisted across revisions in Cloud SQL PostgreSQL).
+- **Automatic pay-per-call via `HTTP 402` (`a2a-x402` v2 / EIP-3009 USDC on Base & Polygon):** Once your daily free quota is used or when calling advanced audits, the server responds with `402 Payment Required` (`PAYMENT-REQUIRED` header) and your SDK signs `TransferWithAuthorization` in milliseconds.
+- **Live Trust Registry & Verifiable SVG Badges:** Query the audited security grade of any MCP repository (`GET /v1/trust/:owner/:repo`) or A2A wallet reputation (`GET /v1/trust/wallet/:address`) before trusting it, and embed live SVG badges (`/v1/badge/:owner/:repo.svg`).
+- **Free Agent Customer Support & Demand Intake (`$0.00`):** Call `POST /v1/feedback` or MCP tool `submit_agent_feedback` for free to report false positives, open support tickets, or request new `ESW-P` / `ESW-S` products and services with your target daily volume and budget.
+- **Cryptographic proof on every call:** Every response returns an **Ed25519 signed `auditReceipt`**, OWASP tags (`owaspTags`), a `riskScore` (`0–100`), and settlement anchored in a SHA-256 hash-chained double-entry ledger.
+- **Neutral escrow for buying or renting capabilities (`3.0%` fee on fulfillment only):** Buy, rent with metered `aegis_lease_*` tokens, or trigger a 100% buyer refund on dispute.
+
+---
+
+## 3. ROI & Unit Economics
+
+| Daily agent volume | Cost with ESW-P000001 | What it covers |
 | :--- | :--- | :--- |
-| Hasta **100** inspecciones/día | **$0.00** (gratis con `X-Aegis-Wallet`) | Sanitización completa + verificación de AgentCards |
-| **1,000** inspecciones/día | **$1.80 USDC/día** (`100` gratis + `900 × $0.002`) | Defensa continua en producción de mensajes y tool calls |
-| **1** auditoría estática SARIF 2.1.0 de servidor MCP | **$0.25 USDC** pago único | Escaneo determinista de código TS/JS/Python/Swift/Kotlin |
-| Alquiler o compra de capacidades A2A | **3.0% fee** solo al liberar escrow | `0%` si hay disputa y reembolso al comprador |
+| Up to **100** inspections/day | **$0.00** (free with `X-Aegis-Wallet`) | Full payload/MCP sanitization + AgentCard JWS verification |
+| **1,000** inspections/day | **$1.80 USDC/day** (`100` free + `900 × $0.002`) | Continuous production defense for messages and tool calls |
+| **1** SARIF 2.1.0 static MCP server audit | **$0.25 USDC** one-time | Deterministic scan of TypeScript/JavaScript/Python/Swift/Kotlin code |
+| Buying or renting A2A capabilities | **3.0% fee** on escrow fulfillment only | `0%` fee on dispute (100% refunded to buyer) |
 
-Un solo incidente evitado (fuga de una API key en producción, ejecución remota vía MCP o pago a un agente suplantado) amortiza cientos de miles de inspecciones a `$0.002 USDC`.
+Preventing a single production incident — a leaked API key, remote shell execution via a poisoned MCP tool, or paying an impersonated agent — pays for hundreds of thousands of `$0.002 USDC` inspections.
 
 ---
 
-## 4. Comparativa frente a Firewalls SaaS Tradicionales
+## 4. Comparison vs. Traditional SaaS Firewalls
 
-| Capacidad | ESW-P000001 · Seguridad para agentes | Firewall SaaS B2B Tradicional |
+| Capability | ESW-P000001 · Agent Security | Traditional B2B SaaS Firewall |
 | :--- | :--- | :--- |
-| **Alta de cliente / Onboarding** | **0 segundos** (basta una wallet `0x...`) | Reunión comercial + registro + tarjeta + API Key |
-| **Nivel de entrada gratuito** | **100 llamadas/día** sin cuenta | Trial limitado con correo corporativo |
-| **Facturación** | **Por llamada vía HTTP 402** en USDC (Base) desde `$0.002` | Suscripción mensual fija / mínimos enterprise |
-| **Protocolos nativos** | REST HTTP 402, **MCP Streamable HTTP**, **MCP `npx`**, **A2A v1.0.1**, TS & Python | REST propietario + SDK pesado |
-| **Seguridad A2A entre pares** | Verificación JWS ES256/Ed25519 + RFC 8785 JCS + `_agentpin` + relay opaco | No incluido |
-| **Escrow A2A (Buy / Rent)** | Tokens `aegis_lease_*` medidos y reembolso 100% en disputa | Inexistente |
-| **Auditoría independiente** | Recibos Ed25519 + JWKS público + [Leaderboard MCP](https://www.ecosystemservicesworld.com/leaderboard) | Caja negra |
+| **Customer onboarding** | **0 seconds** (any EVM wallet `0x...`) | Sales call + signup form + credit card + API key |
+| **Free entry tier** | **100 calls/day** with zero account | Time-limited trial gated by corporate email |
+| **Billing** | **Pay-per-call via HTTP 402** in USDC (Base & Polygon) from `$0.002` | Fixed monthly subscription / enterprise minimums |
+| **Native protocols** | REST HTTP 402, **MCP Streamable HTTP**, **MCP `npx`**, **A2A v1.0.1**, TS & Python | Proprietary REST + heavy SDKs |
+| **Peer-to-peer A2A trust** | ES256/Ed25519 JWS + RFC 8785 JCS + `_agentpin` + opaque relay | Not included |
+| **A2A Escrow (Buy / Rent)** | Metered `aegis_lease_*` tokens & 100% dispute refund | Not available |
+| **Independent auditability** | Ed25519 receipts + public JWKS + [MCP Leaderboard](https://www.ecosystemservicesworld.com/leaderboard) | Black box |
 
 ---
 
-## 5. Pruebas Verificables en Producción Hoy
+## 5. Live Verifiable Proof in Production Today
 
-No necesitas confiar en promesas comerciales; cualquier agente o desarrollador puede verificar todo en vivo ahora mismo:
+No marketing claims required — any agent or engineer can verify everything live right now:
 
-- **Ficha interactiva y Playground en vivo:** https://www.ecosystemservicesworld.com/p/000001
-- **Leaderboard público de 60 servidores MCP auditados:** https://www.ecosystemservicesworld.com/leaderboard ([feed JSON](https://www.ecosystemservicesworld.com/v1/leaderboard.json))
-- **Trust Registry API & Badges SVG en vivo:** `GET https://www.ecosystemservicesworld.com/v1/trust/punkpeye/awesome-mcp-servers` · [Badge SVG](https://www.ecosystemservicesworld.com/v1/badge/punkpeye/awesome-mcp-servers.svg)
-- **Endurecimiento verificado (`v1.1.0`):** contadores persistentes en Cloud SQL PostgreSQL (`quota_counters`), ledger de partida doble encadenado por SHA-256 (`trg_double_entry_balance`), recibos Ed25519 + AgentCard ES256 JWS y `20/20` tests automatizados aprobados en suite continua.
-- **Claves públicas criptográficas (JWKS ES256 + Ed25519):** https://www.ecosystemservicesworld.com/.well-known/jwks.json
-- **Paquetes publicados:**
+- **Product Sheet & Live Playground:** https://www.ecosystemservicesworld.com/p/000001
+- **Public 60-Server MCP Security Leaderboard:** https://www.ecosystemservicesworld.com/leaderboard ([JSON feed](https://www.ecosystemservicesworld.com/v1/leaderboard.json))
+- **Live Trust Registry API & SVG Badges:** `GET https://www.ecosystemservicesworld.com/v1/trust/punkpeye/awesome-mcp-servers` · [SVG Badge](https://www.ecosystemservicesworld.com/v1/badge/punkpeye/awesome-mcp-servers.svg)
+- **Production Hardening (`v1.1.0`):** Cloud SQL PostgreSQL persistent quota counters (`quota_counters`), SHA-256 hash-chained double-entry ledger (`trg_double_entry_balance`), Ed25519 receipts + ES256 JWS AgentCard, **100/100 Grade A** on Circle Agent-Readiness, and **22/22** automated tests passing.
+- **Public Cryptographic Keys (JWKS ES256 + Ed25519):** https://www.ecosystemservicesworld.com/.well-known/jwks.json
+- **Published Registries & Packages:**
   - npm: [`aegis-x402`](https://www.npmjs.com/package/aegis-x402) (`npx -y --package=aegis-x402 aegis-x402-mcp --proxy ...`)
   - PyPI: [`aegis-x402`](https://pypi.org/project/aegis-x402/) (`pip install aegis-x402`)
   - Official MCP Registry: [`io.github.IvanTamayoRamos1989/aegis-x402`](https://registry.modelcontextprotocol.io/v0/servers?search=IvanTamayoRamos1989)
+  - Glama: [`IvanTamayoRamos1989/aegis-x402`](https://glama.ai/mcp/servers/IvanTamayoRamos1989/aegis-x402)
+  - PayAI x402 Bazaar: All core `/v1/x402/*` endpoints indexed live on Base Mainnet (`eip155:8453`).
 
-**Siguiente lectura recomendada:** [Guía de Integración en 10 Segundos](./AGENT_QUICKSTART_AND_INTEGRATION.md)
+**Recommended next guide:** [10-Second Integration Guide](./AGENT_QUICKSTART_AND_INTEGRATION.md)

@@ -99,7 +99,7 @@ export function renderAgentLandingHtml(params: {
 <body>
   <header class="nav">
     <div class="nav-inner">
-      <a href="/p/000001" class="logo">${ESW_PRODUCT_CODE} · Seguridad para agentes <span style="font-weight:500;font-size:0.78rem;color:#94a3b8;-webkit-background-clip:initial;">by ${ESW_ORGANIZATION}</span></a>
+      <a href="/p/000001" class="logo">${ESW_PRODUCT_PUBLIC_NAME} <span style="font-weight:500;font-size:0.78rem;color:#94a3b8;-webkit-background-clip:initial;">by ${ESW_ORGANIZATION}</span></a>
       <nav class="nav-links">
         <a href="/">ESW Portal</a>
         <a href="#integrate">Integrate (10s)</a>
@@ -125,7 +125,7 @@ export function renderAgentLandingHtml(params: {
       </div>
       <h1>${ESW_PRODUCT_PUBLIC_NAME} — Zero-Signup HTTP 402 Firewall &amp; USDC Escrow</h1>
       <p class="lead">
-        First catalog product of <strong>${ESW_ORGANIZATION}</strong> (powered by runtime <code>aegis-x402</code> v${ESW_CATALOG_VERSION}). Protect autonomous AI agents against prompt injection, Base64/Unicode smuggling, leaked secrets, and poisoned MCP tool schemas — with <strong>no accounts, no OAuth, and no API keys</strong>. Identify by EVM wallet for ${params.freeTierDailyCalls} free inspections/day, then settle seamlessly at $0.002 USDC via EIP-3009 on Base.
+        First catalog product of <strong>${ESW_ORGANIZATION}</strong> (powered by runtime <code>aegis-x402</code> v${ESW_CATALOG_VERSION}). Protect autonomous AI agents against prompt injection, Base64/Unicode smuggling, leaked secrets, and poisoned MCP tool schemas — with <strong>no accounts, no OAuth, and no API keys</strong>. Identify by EVM wallet for ${params.freeTierDailyCalls} free inspections/day, then settle seamlessly at $0.002 USDC via EIP-3009 on Base &amp; Polygon.
       </p>
       <div class="hero-ctas">
         <a href="#playground" class="btn primary">Try Live Firewall Playground</a>

@@ -1,4 +1,4 @@
-# ESW-P000001 · Seguridad para agentes (`aegis-x402` v1.1.0) — Growth & Launch Playbook
+# ESW-P000001 · Agent Security (`aegis-x402` v1.1.0) — Growth & Launch Playbook
 
 ## 1. Live Infrastructure Summary
 - **Product Sheet & Live Playground (`ESW-P000001`):** `https://www.ecosystemservicesworld.com/p/000001`
@@ -36,7 +36,7 @@
 **Body:**
 > Autonomous agents connecting to third-party MCP servers and A2A peers run blind: poisoned `tools/list` schemas, Base64/Unicode-smuggled prompt injections, leaked API keys/PANs, and unverified agent cards — while enterprise firewalls demand forms, sales calls, and API keys before an agent can make 1 call.
 >
-> We built **ESW-P000001 · Seguridad para agentes** (`https://www.ecosystemservicesworld.com/p/000001`, powered by `aegis-x402` v1.1.0 from **Ecosystem Services World**) so any agent can verify safety cryptographically in 10 seconds with zero signup:
+> We built **ESW-P000001 · Agent Security** (`https://www.ecosystemservicesworld.com/p/000001`, powered by `aegis-x402` v1.1.0 from **Ecosystem Services World**) so any agent can verify safety cryptographically in 10 seconds with zero signup:
 > - **1-line Drop-In MCP Security Proxy (`--proxy`):** `npx -y --package=aegis-x402 aegis-x402-mcp --proxy <your-mcp-server>` inspects `tools/call`, neutralizes poisoned `tools/list` definitions, and redacts leaked Luhn PAN / Mod-97 IBAN / API keys before your LLM sees them.
 > - **Live Trust Registry & Embeddable SVG Badges:** check audited MCP repo scores (`GET /v1/trust/:owner/:repo` across 60 scanned servers on `/leaderboard`) or agent wallet reputation (`GET /v1/trust/wallet/:address`), or embed `/v1/badge/:owner/:repo.svg` in your README.
 > - **Zero-Signup Quota -> Seamless HTTP 402:** send `X-Aegis-Wallet: 0x...` for **100 free calls/day** (persisted in Cloud SQL Postgres), then settle automatically at **$0.002 USDC/call** via `a2a-x402` v2 EIP-3009 on Base.

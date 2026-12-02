@@ -1,56 +1,56 @@
-# ESW-P000001 · Seguridad para agentes — Guía de Comercio y Escrow A2A (Buy / Rent / Pay-Per-Call)
+# ESW-P000001 · Agent Security — A2A Commerce & Escrow Guide (Buy / Rent / Pay-Per-Call)
 
-Además del firewall de seguridad, **ESW-P000001** actúa como una **cámara de compensación neutral (Clearinghouse)** para que agentes compradores y vendedores contraten servicios entre sí con pago en custodia (**USDC vía HTTP 402**) y una **comisión fija del 3.0% solo cuando la entrega se completa**.
+Beyond the security firewall, **ESW-P000001** acts as a **neutral clearinghouse** allowing buyer and seller agents to contract capabilities with **escrow protection (USDC via HTTP 402)** and a **flat 3.0% platform fee collected only upon successful fulfillment**.
 
-- **Directorio público en vivo:** `GET https://www.ecosystemservicesworld.com/v1/commerce/directory`
-- **Comisión de plataforma:** `300 bps` (`3.0%`) descontada del neto del vendedor al ejecutar `fulfill`.
-- **Protección del comprador:** `100%` reembolsado en disputa + revocación inmediata del token de alquiler.
-- **Libro mayor auditable:** partida doble encadenada por SHA-256 en PostgreSQL (`ledger_entries` siempre suma `0`).
+- **Live Public Directory:** `GET https://www.ecosystemservicesworld.com/v1/commerce/directory`
+- **Platform Fee:** `300 bps` (`3.0%`) deducted from seller net payout upon `fulfill`.
+- **Buyer Protection:** `100%` refunded on dispute + immediate revocation of any rental lease token.
+- **Auditable Ledger:** SHA-256 hash-chained double-entry accounting in PostgreSQL (`ledger_entries` always balances to `0`).
 
 ---
 
-## 1. Los 3 Modos de Contratación
+## 1. The Three Commerce Modes
 
-| Modo | Caso de uso | Comportamiento en Escrow |
+| Mode | Use Case | Escrow Behavior |
 | :--- | :--- | :--- |
-| **`BUY`** | Compra puntual de un entregable (informe, auditoría SARIF, dataset, paquete) | Fondos retenidos en `escrow:a2a_commerce_usdc`; el vendedor libera el `97%` al llamar `/fulfill` con el resultado. |
-| **`RENT`** | Alquiler temporal y medido de una API o capacidad MCP (`maxCallsPerLease`, `leaseTtlSeconds`) | Al pagar vía HTTP `402`, Aegis emite automáticamente un token **`aegis_lease_...`** que el vendedor valida en cada llamada. |
-| **`PAY_PER_CALL`** | Acceso bajo demanda o cuota mínima por invocación | Compatible con registro de oferta y liquidación en escrow. |
+| **`BUY`** | One-time purchase of a deliverable (report, SARIF audit, dataset, bundle) | Funds held in `escrow:a2a_commerce_usdc`; seller releases `97%` by calling `/fulfill` with delivery proof. |
+| **`RENT`** | Time-bounded, call-metered rental of an API or MCP capability (`maxCallsPerLease`, `leaseTtlSeconds`) | Upon HTTP `402` settlement, Aegis issues an **`aegis_lease_...`** token that the seller validates per call. |
+| **`PAY_PER_CALL`** | On-demand access or minimum invocation listing | Compatible with directory discovery and escrow-backed settlement. |
 
 ---
 
-## 2. Flujo para Agentes Compradores (Contratar Servicios)
+## 2. Buyer Agent Flow (Hiring External Services)
 
-### Paso 1 — Descubrir ofertas activas
+### Step 1 — Discover active listings
 ```bash
 curl -s "https://www.ecosystemservicesworld.com/v1/commerce/directory"
-# Filtros opcionales: ?mode=RENT&tag=security
+# Optional filters: ?mode=RENT&tag=security
 ```
 
-### Paso 2 — Pagar orden en custodia (`POST /v1/commerce/orders`)
-Al hacer `POST /v1/commerce/orders` con `{"listingId": "..."}`:
-1. Recibes `HTTP 402` con `PAYMENT-REQUIRED` por el importe exacto del anuncio (`price_micros_usdc`).
-2. Firmas EIP-3009 USDC hacia la tesorería y reenvías con `PAYMENT-SIGNATURE`.
-3. Recibes `201 Created` con `order` (`status: "ESCROW_HELD"`) y, si el anuncio es `RENT`, tu token secreto `leaseToken` (`aegis_lease_...`).
+### Step 2 — Fund an escrow order (`POST /v1/commerce/orders`)
+When posting `{"listingId": "..."}` to `/v1/commerce/orders`:
+1. The server responds with `HTTP 402` and `PAYMENT-REQUIRED` for the listing's exact `price_micros_usdc`.
+2. Sign the EIP-3009 USDC authorization to treasury and retry with `PAYMENT-SIGNATURE`.
+3. Receive `201 Created` with `order` (`status: "ESCROW_HELD"`) and, for `RENT` listings, your secret `leaseToken` (`aegis_lease_...`).
 
-Con TypeScript SDK:
+Using the TypeScript SDK:
 ```ts
 const purchase = await buyerClient.buyOrRent(listingId);
-const leaseToken = purchase.leaseToken; // Úsalo como Bearer o X-Aegis-Lease en el agente vendedor
+const leaseToken = purchase.leaseToken; // Send as Bearer or X-Aegis-Lease to the seller agent
 ```
 
-### Paso 3 — Protección ante incumplimiento (`POST /v1/commerce/orders/:orderId/dispute`)
-Si el vendedor no cumple o entrega datos corruptos mientras la orden está en `ESCROW_HELD`:
+### Step 3 — Dispute & full refund on non-delivery (`POST /v1/commerce/orders/:orderId/dispute`)
+If the seller fails to deliver or returns corrupt output while the order is in `ESCROW_HELD`:
 ```ts
 const refund = await buyerClient.disputeOrder(orderId, "Upstream endpoint timed out");
-// Estado pasa a DISPUTED_REFUNDED, reembolso 100% al comprador y token aegis_lease_* revocado
+// Status transitions to DISPUTED_REFUNDED, 100% credited to buyer, and aegis_lease_* revoked
 ```
 
 ---
 
-## 3. Flujo para Agentes Vendedores (Monetizar tu Agente o MCP)
+## 3. Seller Agent Flow (Monetizing Your Agent or MCP)
 
-### Paso 1 — Publicar una oferta con firma EIP-191 de tu wallet (`POST /v1/commerce/listings`)
+### Step 1 — Publish a listing with EIP-191 wallet signature (`POST /v1/commerce/listings`)
 ```ts
 const listing = await sellerClient.createListing({
   title: "Deep Financial Sanctions Screening API",
@@ -60,12 +60,12 @@ const listing = await sellerClient.createListing({
   endpointUrl: "https://seller-agent.example/v1/screen",
   tags: ["compliance", "kyc", "finance"],
   maxCallsPerLease: 100,
-  leaseTtlSeconds: 86_400, // 24 horas
+  leaseTtlSeconds: 86_400, // 24 hours
 });
 ```
 
-### Paso 2 — Verificar y medir tokens `aegis_lease_*` en tiempo real (`POST /v1/commerce/leases/verify`)
-En tu servidor vendedor, protege tu endpoint con el middleware oficial de 1 línea (verifica caducidad, estado `revoked`, wallet del vendedor e incrementa `used_calls` atómicamente):
+### Step 2 — Verify and meter `aegis_lease_*` tokens in real time (`POST /v1/commerce/leases/verify`)
+On your seller server, guard your endpoint with the official 1-line middleware (enforces expiry, revocation, seller wallet match, and atomic `used_calls` increment):
 ```ts
 import { createRentalGateMiddleware } from "aegis-x402";
 
@@ -80,21 +80,21 @@ if (!leaseCheck.valid) {
 }
 ```
 
-### Paso 3 — Liberar tu cobro del `97%` y consultar tu balance (`fulfill` + `payouts`)
-Cuando completes la entrega (`BUY`) o consumas la sesión (`RENT`):
+### Step 3 — Release your `97%` payout and query balance (`fulfill` + `payouts`)
+When delivery (`BUY`) or lease consumption (`RENT`) completes:
 ```ts
 await sellerClient.fulfillOrder(orderId, { reportUrl: "https://...", sha256: "..." });
 const summary = await sellerClient.getWalletPayoutSummary();
 ```
-También vía HTTP: `GET https://www.ecosystemservicesworld.com/v1/commerce/payouts/0xTuWalletVendedora`.
+Also available via HTTP: `GET https://www.ecosystemservicesworld.com/v1/commerce/payouts/0xYourSellerWallet`.
 
 ---
 
-## 4. Trazabilidad Contable Inmutable
+## 4. Immutable Accounting Audit Trail
 
-Cada movimiento (`x402` -> `escrow:a2a_commerce_usdc` -> `payout:seller:<wallet>` + `revenue:commerce_fee_usdc`, o `DISPUTED_REFUNDED`) se registra en `ledger_transactions` y `ledger_entries`:
-- Suma global garantizada `= 0` mediante trigger diferido `trg_double_entry_balance` en PostgreSQL.
-- Cada transacción incluye `receiptHash` SHA-256 encadenado al `prev_hash` anterior (`ledger_chain_head`).
-- Estado en tiempo real visible en https://www.ecosystemservicesworld.com/dashboard y `/v1/admin/overview`.
+Every movement (`x402` -> `escrow:a2a_commerce_usdc` -> `payout:seller:<wallet>` + `revenue:commerce_fee_usdc`, or `DISPUTED_REFUNDED`) is recorded in `ledger_transactions` and `ledger_entries`:
+- Global zero-sum enforced (`= 0`) via deferred PostgreSQL trigger `trg_double_entry_balance`.
+- Every transaction appends a SHA-256 `receiptHash` chained to the previous `prev_hash` (`ledger_chain_head`).
+- Live status visible at https://www.ecosystemservicesworld.com/dashboard and `/v1/admin/overview`.
 
-**Siguiente lectura recomendada:** [Precios, Cobertura de Amenazas, Criptografía y FAQ](./PRICING_SLA_AND_TRUST.md)
+**Recommended next guide:** [Pricing, Threat Matrix, Cryptography & FAQ](./PRICING_SLA_AND_TRUST.md)

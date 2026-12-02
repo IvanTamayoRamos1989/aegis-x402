@@ -324,7 +324,7 @@ export function renderDocsHtml(params: {
 <body>
   <header class="nav">
     <div class="nav-inner">
-      <a href="/p/000001" class="logo">${ESW_PRODUCT_CODE} · Seguridad para agentes <span style="font-weight:500;font-size:0.78rem;color:#94a3b8;">v${ESW_CATALOG_VERSION} · ${ESW_ORGANIZATION}</span></a>
+      <a href="/p/000001" class="logo">${ESW_PRODUCT_PUBLIC_NAME} <span style="font-weight:500;font-size:0.78rem;color:#94a3b8;">v${ESW_CATALOG_VERSION} · ${ESW_ORGANIZATION}</span></a>
       <nav class="nav-links">
         <a href="/">ESW Portal</a>
         <a href="/p/000001">Product Sheet</a>

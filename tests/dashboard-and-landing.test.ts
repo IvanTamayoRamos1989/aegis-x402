@@ -22,7 +22,7 @@ describe("Agent Landing Page & Business Activity Monitor", () => {
     const res = await ctx.app.inject({ method: "GET", url: "/" });
     expect(res.statusCode).toBe(200);
     expect(res.headers["content-type"]).toContain("text/html");
-    expect(res.body).toContain("ESW-P000001 · Seguridad para agentes");
+    expect(res.body).toContain("ESW-P000001 · Agent Security");
     expect(res.body).toContain("Ecosystem Services World");
     expect(res.body).toContain("aegis-x402-mcp");
     expect(res.body).toContain("pip install aegis-x402");
@@ -34,7 +34,7 @@ describe("Agent Landing Page & Business Activity Monitor", () => {
     const res = await ctx.app.inject({ method: "GET", url: "/dashboard" });
     expect(res.statusCode).toBe(200);
     expect(res.headers["content-type"]).toContain("text/html");
-    expect(res.body).toContain("ESW-P000001 · Seguridad para agentes");
+    expect(res.body).toContain("ESW-P000001 · Agent Security");
     expect(res.body).toContain("Ecosystem Services World");
     expect(res.body).toContain("Business Monitor");
     expect(res.body).toContain("/v1/admin/overview");
@@ -50,7 +50,7 @@ describe("Agent Landing Page & Business Activity Monitor", () => {
     expect(healthRes.json().organization).toBe("Ecosystem Services World");
 
     expect(cardRes.statusCode).toBe(200);
-    expect(cardRes.json().name).toBe("ESW-P000001 · Seguridad para agentes");
+    expect(cardRes.json().name).toBe("ESW-P000001 · Agent Security");
     expect(cardRes.json().provider.organization).toBe("Ecosystem Services World");
   });
 
@@ -58,7 +58,7 @@ describe("Agent Landing Page & Business Activity Monitor", () => {
     const productRes = await ctx.app.inject({ method: "GET", url: "/p/000001" });
     expect(productRes.statusCode).toBe(200);
     expect(productRes.headers["content-type"]).toContain("text/html");
-    expect(productRes.body).toContain("ESW-P000001 · Seguridad para agentes");
+    expect(productRes.body).toContain("ESW-P000001 · Agent Security");
 
     const paths = [
       "/.well-known/agent-card.json",
