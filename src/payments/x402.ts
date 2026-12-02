@@ -11,8 +11,8 @@ import {
   type Hex,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { base, baseSepolia } from "viem/chains";
-import { BASE_USDC_ADDRESS, config } from "../config.js";
+import { base, baseSepolia, polygon } from "viem/chains";
+import { BASE_USDC_ADDRESS, POLYGON_CHAIN_ID, POLYGON_USDC_ADDRESS, config } from "../config.js";
 import { AegisHttpError } from "../errors.js";
 import type { DoubleEntryLedger } from "../ledger/double-entry.js";
 
@@ -88,6 +88,40 @@ export interface SubmittedX402Payload {
   extensions?: Record<string, unknown>;
 }
 
+export interface SupportedX402Network {
+  caip2: string;
+  chainId: number;
+  asset: string;
+  payTo: string;
+  gatewayPayTo?: string;
+  rail: string;
+}
+
+export function getSupportedX402Networks(): SupportedX402Network[] {
+  const networks: SupportedX402Network[] = [
+    {
+      caip2: `eip155:${config.BASE_CHAIN_ID}`,
+      chainId: config.BASE_CHAIN_ID,
+      asset: BASE_USDC_ADDRESS,
+      payTo: config.AEGIS_BASE_TREASURY_EVM,
+      gatewayPayTo: config.AEGIS_GATEWAY_TREASURY_EVM,
+      rail: "X402_EXACT_BASE_USDC",
+    },
+  ];
+
+  if (config.BASE_CHAIN_ID === 8453 && config.ENABLE_POLYGON_X402) {
+    networks.push({
+      caip2: `eip155:${POLYGON_CHAIN_ID}`,
+      chainId: POLYGON_CHAIN_ID,
+      asset: POLYGON_USDC_ADDRESS,
+      payTo: config.AEGIS_POLYGON_TREASURY_EVM ?? config.AEGIS_BASE_TREASURY_EVM,
+      rail: "X402_EXACT_POLYGON_USDC",
+    });
+  }
+
+  return networks;
+}
+
 export function buildX402Challenge(params: {
   resourceUrl: string;
   description: string;
@@ -98,37 +132,55 @@ export function buildX402Challenge(params: {
   body: X402ChallengeBody;
   a2aMetadata: Record<string, unknown>;
 } {
-  const caip2 = `eip155:${config.BASE_CHAIN_ID}`;
+  const networks = getSupportedX402Networks();
+  const primary = networks[0];
   const amountStr = BigInt(params.amountMicrosUsdc).toString();
 
   const accepts: X402AcceptOption[] = [
     {
       scheme: "exact",
-      network: caip2,
+      network: primary.caip2,
       amount: amountStr,
-      asset: BASE_USDC_ADDRESS,
-      payTo: config.AEGIS_BASE_TREASURY_EVM,
+      asset: primary.asset,
+      payTo: primary.payTo,
       maxTimeoutSeconds: 600,
       extra: {
         name: "USD Coin",
         version: "2",
-        chainId: config.BASE_CHAIN_ID,
+        chainId: primary.chainId,
       },
     },
   ];
 
+  const polygonSpec = networks.find((n) => n.chainId === POLYGON_CHAIN_ID);
+  if (polygonSpec) {
+    accepts.push({
+      scheme: "exact",
+      network: polygonSpec.caip2,
+      amount: amountStr,
+      asset: polygonSpec.asset,
+      payTo: polygonSpec.payTo,
+      maxTimeoutSeconds: 600,
+      extra: {
+        name: "USD Coin",
+        version: "2",
+        chainId: polygonSpec.chainId,
+      },
+    });
+  }
+
   if (BigInt(params.amountMicrosUsdc) < 50_000n) {
     accepts.push({
       scheme: "batched",
-      network: caip2,
+      network: primary.caip2,
       amount: amountStr,
-      asset: BASE_USDC_ADDRESS,
-      payTo: config.AEGIS_GATEWAY_TREASURY_EVM,
+      asset: primary.asset,
+      payTo: primary.gatewayPayTo ?? primary.payTo,
       maxTimeoutSeconds: 300,
       extra: {
         name: "USD Coin",
         version: "2",
-        chainId: config.BASE_CHAIN_ID,
+        chainId: primary.chainId,
         gatewayBatched: true,
       },
     });
@@ -136,7 +188,7 @@ export function buildX402Challenge(params: {
 
   const body: X402ChallengeBody = {
     x402Version: 2,
-    error: `Payment required: ${amountStr} micros USDC on ${caip2}`,
+    error: `Payment required: ${amountStr} micros USDC on ${networks.map((n) => n.caip2).join(" or ")}`,
     resource: {
       url: params.resourceUrl,
       description: params.description,
@@ -248,12 +300,20 @@ export async function verifyAndSettleX402(params: {
   }
 
   const auth = payload.authorization;
-  if (accepted.asset.toLowerCase() !== BASE_USDC_ADDRESS.toLowerCase()) {
-    throw new AegisHttpError(400, "UNSUPPORTED_ASSET_BASE_USDC_ONLY");
+  const supportedNetworks = getSupportedX402Networks();
+  const networkSpec = accepted.network
+    ? supportedNetworks.find((n) => n.caip2 === accepted.network)
+    : supportedNetworks[0];
+  if (!networkSpec) {
+    throw new AegisHttpError(400, "UNSUPPORTED_X402_NETWORK");
+  }
+
+  if (accepted.asset.toLowerCase() !== networkSpec.asset.toLowerCase()) {
+    throw new AegisHttpError(400, "UNSUPPORTED_ASSET_USDC_ONLY");
   }
 
   const expectedPayTo =
-    accepted.scheme === "batched" ? config.AEGIS_GATEWAY_TREASURY_EVM : config.AEGIS_BASE_TREASURY_EVM;
+    accepted.scheme === "batched" ? (networkSpec.gatewayPayTo ?? networkSpec.payTo) : networkSpec.payTo;
   if (getAddress(auth.to) !== getAddress(expectedPayTo)) {
     throw new AegisHttpError(400, "X402_PAYTO_MISMATCH");
   }
@@ -278,7 +338,7 @@ export async function verifyAndSettleX402(params: {
     domain: {
       name: tokenName,
       version: tokenVersion,
-      chainId: config.BASE_CHAIN_ID,
+      chainId: networkSpec.chainId,
       verifyingContract: getAddress(accepted.asset),
     },
     types: EIP3009_TYPES,
@@ -305,7 +365,7 @@ export async function verifyAndSettleX402(params: {
     [payerWallet]
   );
 
-  const rail = accepted.scheme === "batched" ? "X402_CIRCLE_GATEWAY" : "X402_EXACT_BASE_USDC";
+  const rail = accepted.scheme === "batched" ? "X402_CIRCLE_GATEWAY" : networkSpec.rail;
 
   // Atomic nonce claim BEFORE settlement/execution (anti-replay)
   const claimInsert = await params.db.query(
@@ -354,7 +414,12 @@ export async function verifyAndSettleX402(params: {
       if (!config.BASE_RELAYER_PRIVATE_KEY) {
         throw new Error("MISSING_BASE_RELAYER_PRIVATE_KEY");
       }
-      const chain = config.BASE_CHAIN_ID === 84532 ? baseSepolia : base;
+      const chain =
+        networkSpec.chainId === POLYGON_CHAIN_ID
+          ? polygon
+          : networkSpec.chainId === 84532
+            ? baseSepolia
+            : base;
       const account = privateKeyToAccount(config.BASE_RELAYER_PRIVATE_KEY as Hex);
       const walletClient = createWalletClient({ account, chain, transport: http(config.BASE_RPC_URL) });
       const publicClient = createPublicClient({ chain, transport: http(config.BASE_RPC_URL) });

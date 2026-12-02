@@ -30,6 +30,15 @@ const EnvSchema = z.object({
     .string()
     .regex(/^0x[a-fA-F0-9]{40}$/)
     .default("0x70997970C51812dc3A010C7d01b50e0d17dc79C8"),
+  ENABLE_POLYGON_X402: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((v) => v === "true"),
+  AEGIS_POLYGON_TREASURY_EVM: z
+    .string()
+    .regex(/^0x[a-fA-F0-9]{40}$/)
+    .optional(),
+  AEGIS_CONTACT_EMAIL: z.string().email().default("contact@ecosystemservicesworld.com"),
   BASE_RELAYER_PRIVATE_KEY: z.string().optional(),
 
   PLATFORM_FEE_BPS: z.coerce.number().int().min(0).max(2000).default(300),
@@ -58,6 +67,9 @@ export const BASE_USDC_ADDRESS =
   config.BASE_CHAIN_ID === 84532
     ? "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
     : "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+
+export const POLYGON_CHAIN_ID = 137;
+export const POLYGON_USDC_ADDRESS = "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359";
 
 export const X402_EXT_URI = "https://github.com/google-agentic-commerce/a2a-x402/v0.2";
 

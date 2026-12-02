@@ -131,6 +131,40 @@ describe("Agent Landing Page & Business Activity Monitor", () => {
     expect(afterJson.recent.auditReceipts.length).toBeGreaterThanOrEqual(1);
   });
 
+  it("exposes Circle-ready OpenAPI 3.1 metadata and multi-chain Base+Polygon 402 challenges", async () => {
+    const [specRes, challengeRes] = await Promise.all([
+      ctx.app.inject({ method: "GET", url: "/openapi.json" }),
+      ctx.app.inject({
+        method: "POST",
+        url: "/v1/x402/sanitize",
+        payload: { payload: { text: "hello" } },
+      }),
+    ]);
+
+    expect(specRes.statusCode).toBe(200);
+    const spec = specRes.json();
+    expect(spec.openapi).toBe("3.1.0");
+    expect(typeof spec.info["x-guidance"]).toBe("string");
+    expect(spec.info["x-guidance"].length).toBeGreaterThan(40);
+    expect(spec.info["x-guidance"].length).toBeLessThan(1500);
+    expect(spec.info.contact?.email).toContain("@");
+    expect(spec.externalDocs?.url).toBe("http://localhost:8080/v1/docs");
+
+    for (const p of ["/v1/x402/sanitize", "/v1/x402/verify-card", "/v1/x402/attest-receipt", "/v1/x402/scan-sarif"]) {
+      const op = spec.paths[p]?.post;
+      expect(op?.["x-payment-info"]?.price?.currency).toBe("USDC");
+      expect(op?.["x-payment-info"]?.protocols?.[0]?.x402).toBeDefined();
+      const props = op?.requestBody?.content?.["application/json"]?.schema?.properties;
+      expect(Object.keys(props ?? {}).length).toBeGreaterThanOrEqual(1);
+    }
+
+    expect(challengeRes.statusCode).toBe(402);
+    const body = challengeRes.json();
+    const networks = body.accepts.map((a: { network: string }) => a.network);
+    expect(networks[0]).toBe("eip155:8453");
+    expect(networks).toContain("eip155:137");
+  });
+
   it("enforces optional AEGIS_ADMIN_TOKEN bearer auth on GET /v1/admin/overview", async () => {
     const guarded = await buildAegisApp({
       databaseUrl: "pglite://memory",

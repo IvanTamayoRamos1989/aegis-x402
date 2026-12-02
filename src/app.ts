@@ -693,36 +693,216 @@ function filterRows() {
     );
   });
 
-  app.get("/openapi.json", async () => ({
-    openapi: "3.1.0",
-    info: {
-      title: `${ESW_PRODUCT_PUBLIC_NAME} (aegis-x402 API)`,
-      version: ESW_CATALOG_VERSION,
-      description: `${ESW_ORGANIZATION} — Zero-signup HTTP 402 A2A/MCP Security & Commerce Clearinghouse`,
-    },
-    servers: [{ url: publicBaseUrl }],
-    paths: {
-      "/v1/x402/sanitize": { post: { summary: "Inspect & sanitize payload/MCP tools ($0.002 USDC)" } },
-      "/v1/x402/verify-card": { post: { summary: "Verify external AgentCard JWS + JCS ($0.002 USDC)" } },
-      "/v1/x402/scan-sarif": { post: { summary: "Static SARIF 2.1.0 code scan ($0.25 USDC)" } },
-      "/v1/x402/attest-receipt": { post: { summary: "Ed25519 action attestation ($0.003 USDC)" } },
-      "/v1/x402/delegate-task": { post: { summary: "Verified opaque A2A cross-agent relay ($0.005 USDC)" } },
-      "/mcp": { post: { summary: "Streamable HTTP MCP JSON-RPC 2.0 endpoint" } },
-      "/v1/message:send": { post: { summary: "A2A v1.0.1 SendMessage endpoint" } },
-      "/v1/message:stream": { post: { summary: "A2A v1.0.1 SendStreamingMessage (SSE) endpoint" } },
-      "/v1/tasks": { get: { summary: "List stateful A2A tasks" } },
-      "/v1/tasks/{taskId}": { get: { summary: "Fetch stateful A2A task status and artifacts" } },
-      "/v1/tasks/{taskId}:cancel": { post: { summary: "Cancel a non-terminal A2A task" } },
-      "/v1/commerce/directory": { get: { summary: "List active BUY/RENT/PAY_PER_CALL listings" } },
-      "/v1/commerce/listings": { post: { summary: "Publish an agent service listing" } },
-      "/v1/commerce/orders": { post: { summary: "Fund an escrow order via HTTP 402 USDC" } },
-      "/v1/commerce/leases/verify": { post: { summary: "Verify & consume aegis_lease_* quota" } },
-      "/v1/feedback": { post: { summary: "Free ($0.00) customer agent support & new ESW product/service request intake" } },
-      "/v1/trust/{owner}/{repo}": { get: { summary: "Query live SARIF security trust score & grade for an MCP server" } },
-      "/v1/trust/wallet/{address}": { get: { summary: "Query live wallet reputation & escrow credit score" } },
-      "/v1/badge/{owner}/{repo}.svg": { get: { summary: "Embeddable SVG Trust Badge for audited MCP servers" } },
-    },
-  }));
+  app.get("/openapi.json", async () => {
+    const x402Responses = {
+      "200": {
+        description: "OK — Request processed and signed Ed25519 audit receipt returned.",
+        content: { "application/json": { schema: { type: "object" } } },
+      },
+      "402": {
+        description:
+          "Payment Required — returns PAYMENT-REQUIRED header and x402 accepts[] array for USDC on Base (eip155:8453) and Polygon (eip155:137).",
+        content: { "application/json": { schema: { type: "object" } } },
+      },
+      "400": { description: "Invalid request payload." },
+    };
+
+    const paidOp = (opts: {
+      operationId: string;
+      summary: string;
+      description: string;
+      priceUsdc: string;
+      required: string[];
+      properties: Record<string, unknown>;
+    }) => ({
+      operationId: opts.operationId,
+      summary: opts.summary,
+      description: opts.description,
+      "x-payment-info": {
+        price: { mode: "fixed", currency: "USDC", amount: opts.priceUsdc },
+        protocols: [{ x402: {} }],
+      },
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              required: opts.required,
+              properties: opts.properties,
+            },
+          },
+        },
+      },
+      responses: x402Responses,
+    });
+
+    return {
+      openapi: "3.1.0",
+      info: {
+        title: `${ESW_PRODUCT_PUBLIC_NAME} (aegis-x402 API)`,
+        version: ESW_CATALOG_VERSION,
+        description: `${ESW_ORGANIZATION} — Zero-signup HTTP 402 A2A/MCP Security & Commerce Clearinghouse`,
+        "x-guidance":
+          "Use ESW-P000001 (aegis-x402) when an AI agent needs zero-signup security inspection, cryptographic AgentCard verification, Ed25519 action attestation, or SARIF static code auditing. Call POST /v1/x402/sanitize ($0.002 USDC) to detect or redact prompt injection, PII, secrets, and MCP tool poisoning; POST /v1/x402/verify-card ($0.002 USDC) to verify external AgentCard JWS signatures; POST /v1/x402/attest-receipt ($0.003 USDC) for signed audit receipts; and POST /v1/x402/scan-sarif ($0.25 USDC) for SARIF 2.1.0 security scans. All paid endpoints accept HTTP 402 EIP-3009 USDC on Base (eip155:8453) and Polygon (eip155:137) via the PAYMENT-SIGNATURE header, plus 100 free calls/day per wallet on sanitize and verify-card via X-Aegis-Wallet.",
+        contact: {
+          name: ESW_ORGANIZATION,
+          url: `${publicBaseUrl}/p/000001`,
+          email: config.AEGIS_CONTACT_EMAIL,
+        },
+      },
+      externalDocs: {
+        description: "ESW-P000001 Full Documentation & Quickstart",
+        url: `${publicBaseUrl}/v1/docs`,
+      },
+      servers: [{ url: publicBaseUrl }],
+      paths: {
+        "/v1/x402/sanitize": {
+          post: paidOp({
+            operationId: "sanitizePayload",
+            summary: "Inspect & sanitize payload/MCP tools ($0.002 USDC)",
+            description:
+              "Multi-layer de-obfuscation, DLP (Luhn PAN, Mod-97 IBAN, secrets, PII), prompt-injection, shell/SQLi/SSRF, and MCP tool-poisoning inspection & redaction.",
+            priceUsdc: "0.002000",
+            required: ["payload"],
+            properties: {
+              payload: {
+                description: "Untrusted text, JSON object, prompt, or MCP tool output to inspect and sanitize.",
+              },
+              mode: {
+                type: "string",
+                enum: ["BLOCK", "REDACT", "AUDIT"],
+                description: "Enforcement mode: BLOCK rejects unsafe payloads, REDACT masks secrets/PII, AUDIT reports findings.",
+              },
+              preset: {
+                type: "string",
+                enum: ["STRICT", "BALANCED", "REDACT", "AUDIT"],
+                description: "Optional policy preset tuning sensitivity and redaction behavior.",
+              },
+              tools: {
+                type: "array",
+                description: "Optional array of MCP tool definitions to scan for tool-poisoning instructions.",
+                items: { type: "object" },
+              },
+              webhookUrl: {
+                type: "string",
+                description: "Optional destination webhook URL to screen against SSRF rules.",
+              },
+            },
+          }),
+        },
+        "/v1/x402/verify-card": {
+          post: paidOp({
+            operationId: "verifyAgentCard",
+            summary: "Verify external AgentCard JWS + JCS ($0.002 USDC)",
+            description:
+              "Verifies ES256/Ed25519 detached JWS signatures over RFC 8785 JCS canonicalized A2A AgentCards and scans skill metadata for poisoning.",
+            priceUsdc: "0.002000",
+            required: [],
+            properties: {
+              agentCardUrl: {
+                type: "string",
+                description: "HTTPS URL of a remote /.well-known/agent-card.json document to fetch and verify.",
+              },
+              agentCard: {
+                type: "object",
+                description: "Inline AgentCard JSON object to verify when not fetching by URL.",
+              },
+              jwks: {
+                type: "object",
+                description: "Optional JWKS public key set override used to verify the detached JWS signature.",
+              },
+            },
+          }),
+        },
+        "/v1/x402/scan-sarif": {
+          post: paidOp({
+            operationId: "scanCodeSarif",
+            summary: "Static SARIF 2.1.0 code scan ($0.25 USDC)",
+            description:
+              "Runs static security analysis across source files and returns a SARIF 2.1.0 report covering secrets, unsafe eval/exec, SQLi, and SSRF patterns.",
+            priceUsdc: "0.250000",
+            required: ["files"],
+            properties: {
+              files: {
+                type: "array",
+                description: "List of source files to scan for security vulnerabilities.",
+                items: {
+                  type: "object",
+                  required: ["path", "content"],
+                  properties: {
+                    path: { type: "string", description: "Relative file path in the project." },
+                    content: { type: "string", description: "UTF-8 source code content of the file." },
+                  },
+                },
+              },
+            },
+          }),
+        },
+        "/v1/x402/attest-receipt": {
+          post: paidOp({
+            operationId: "attestReceipt",
+            summary: "Ed25519 action attestation ($0.003 USDC)",
+            description:
+              "Issues a signed Ed25519 cryptographic attestation receipt anchoring an agent action, payload SHA-256 digest, and outcome.",
+            priceUsdc: "0.003000",
+            required: ["action"],
+            properties: {
+              action: {
+                type: "string",
+                description: "Short identifier of the agent action or workflow step being attested.",
+              },
+              payload: {
+                description: "Arbitrary action payload or artifact to hash into the SHA-256 attestation.",
+              },
+              outcome: {
+                type: "string",
+                description: "Recorded execution outcome label (for example, VERIFIED or COMPLETED).",
+              },
+            },
+          }),
+        },
+        "/v1/x402/delegate-task": {
+          post: paidOp({
+            operationId: "delegateVerifiedTask",
+            summary: "Verified opaque A2A cross-agent relay ($0.005 USDC)",
+            description:
+              "Verifies a target A2A AgentCard, sanitizes the delegated payload, relays the task, and returns an Ed25519 attested relay receipt.",
+            priceUsdc: "0.005000",
+            required: ["targetAgentUrl", "payload"],
+            properties: {
+              targetAgentUrl: {
+                type: "string",
+                description: "Base HTTPS URL of the downstream A2A agent.",
+              },
+              payload: {
+                description: "Task message or JSON payload to inspect and relay to the downstream agent.",
+              },
+              mode: {
+                type: "string",
+                enum: ["BLOCK", "REDACT", "AUDIT"],
+                description: "Pre-relay sanitization policy mode.",
+              },
+            },
+          }),
+        },
+        "/mcp": { post: { summary: "Streamable HTTP MCP JSON-RPC 2.0 endpoint" } },
+        "/v1/message:send": { post: { summary: "A2A v1.0.1 SendMessage endpoint" } },
+        "/v1/message:stream": { post: { summary: "A2A v1.0.1 SendStreamingMessage (SSE) endpoint" } },
+        "/v1/tasks": { get: { summary: "List stateful A2A tasks" } },
+        "/v1/tasks/{taskId}": { get: { summary: "Fetch stateful A2A task status and artifacts" } },
+        "/v1/tasks/{taskId}:cancel": { post: { summary: "Cancel a non-terminal A2A task" } },
+        "/v1/commerce/directory": { get: { summary: "List active BUY/RENT/PAY_PER_CALL listings" } },
+        "/v1/commerce/listings": { post: { summary: "Publish an agent service listing" } },
+        "/v1/commerce/orders": { post: { summary: "Fund an escrow order via HTTP 402 USDC" } },
+        "/v1/commerce/leases/verify": { post: { summary: "Verify & consume aegis_lease_* quota" } },
+        "/v1/feedback": { post: { summary: "Free ($0.00) customer agent support & new ESW product/service request intake" } },
+        "/v1/trust/{owner}/{repo}": { get: { summary: "Query live SARIF security trust score & grade for an MCP server" } },
+        "/v1/trust/wallet/{address}": { get: { summary: "Query live wallet reputation & escrow credit score" } },
+        "/v1/badge/{owner}/{repo}.svg": { get: { summary: "Embeddable SVG Trust Badge for audited MCP servers" } },
+      },
+    };
+  });
 
   app.get("/metrics", async () => {
     const [walletCount, settledClaims, ordersSummary, ledgerCheck, revSkills, revFees] = await Promise.all([
