@@ -286,6 +286,9 @@ curl -X POST ${safeBaseUrl}/v1/message:send \\
         <a href="https://pypi.org/project/aegis-x402/" target="_blank" rel="noopener">PyPI (aegis-x402)</a>
         <a href="https://github.com/IvanTamayoRamos1989/aegis-x402" target="_blank" rel="noopener">GitHub</a>
       </div>
+      <p style="margin-top:18px;font-size:0.78rem;line-height:1.5;color:#64748b;">
+        <strong>Best-Effort Defense-in-Depth Notice (MIT License):</strong> ${ESW_PRODUCT_PUBLIC_NAME} (<code>aegis-x402</code>) is provided <strong>&ldquo;AS IS&rdquo;</strong> without warranty of any kind as a deterministic defense-in-depth layer and does not guarantee prevention of all possible attacks. Request payloads are inspected in memory and only SHA-256 hashes (<code>payload_sha256</code>), verdicts, and public wallet addresses are persisted. To report false positives or request corrections for free, call <code>POST /v1/feedback</code>.
+      </p>
     </footer>
   </main>
 

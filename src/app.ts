@@ -452,6 +452,7 @@ export async function buildAegisApp(opts?: {
   </div>
   <table><thead><tr><th>MCP Server</th><th>Category</th><th>Grade</th><th>Errors</th><th>Warnings</th><th>Rules Triggered</th></tr></thead><tbody id="rows">${rows}</tbody></table>
   <div class="cta"><strong>Audit your own agent or MCP server:</strong> send source files to <code>POST ${publicBaseUrl}/v1/x402/scan-sarif</code> or call <code>${publicBaseUrl}/v1/x402/sanitize</code> (100 free calls/day with <code>X-Aegis-Wallet</code> header).</div>
+  <p style="margin-top:16px;font-size:0.8rem;line-height:1.5;color:#64748b;"><strong>Disclaimer:</strong> Scores reflect automated, best-effort static SARIF 2.1.0 heuristics over public repository snapshots provided &ldquo;AS IS&rdquo; without warranty. Maintainers may submit free false-positive corrections or rescan requests via <code>POST /v1/feedback</code>.</p>
 </div>
 <script>
 function filterRows() {
